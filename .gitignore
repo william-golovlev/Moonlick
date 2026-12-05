@@ -1,0 +1,8 @@
+# build tools and output stay local (see "Build from source" in the README)
+toolchain/
+build/
+build.log
+# release zips go on GitHub Releases, not in the repo
+release/
+# old design iterations
+design/mockup-v*.html
