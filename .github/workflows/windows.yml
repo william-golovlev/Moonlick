@@ -1,0 +1,76 @@
+# Builds the Windows version (VST3 + standalone) on GitHub's free Windows runners, checks it with
+# pluginval and the Moonlick host test, and attaches the zip to the latest release.
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Get the WebView2 SDK
+        run: |
+          set -e
+          D=toolchain/webview2/Microsoft.Web.WebView2.1.0.3485.44
+          mkdir -p "$D"
+          curl -sSL -o wv2.zip https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.3485.44
+          unzip -q wv2.zip -d "$D"
+
+      - name: Configure
+        run: cmake -S plugin -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Host test (VST3)
+        run: build/MoonlickHostTest_artefacts/Release/MoonlickHostTest.exe build/Moonlick_artefacts/Release/VST3/Moonlick.vst3
+
+      - name: pluginval (strictness 5)
+        run: |
+          set -e
+          curl -sSL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+          unzip -q pv.zip -d pv
+          ./pv/pluginval.exe --strictness-level 5 --skip-gui-tests --validate-in-process --validate build/Moonlick_artefacts/Release/VST3/Moonlick.vst3
+
+      - name: Zip
+        run: |
+          set -e
+          VER=$(grep -o 'project(Moonlick VERSION [0-9.]*' plugin/CMakeLists.txt | awk '{print $NF}')
+          [ -n "$VER" ] || { echo 'could not read the version'; exit 1; }
+          N="Moonlick-v$VER-win64"
+          mkdir -p "dist/$N"
+          cp -R build/Moonlick_artefacts/Release/VST3/Moonlick.vst3 "dist/$N/"
+          cp build/Moonlick_artefacts/Release/Standalone/Moonlick.exe README.md CHANGELOG.md THIRD_PARTY_NOTICES.md LICENSE "dist/$N/"
+          cd dist && 7z a -tzip -bso0 "../$N.zip" "$N"
+          echo "ZIP=$N.zip" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Moonlick-windows
+          path: ${{ env.ZIP }}
+
+      - name: Attach to the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
+          if [ -n "$TAG" ]; then
+            gh release upload "$TAG" "$ZIP" --clobber
+          else
+            echo "No release yet, skipping upload"
+          fi
