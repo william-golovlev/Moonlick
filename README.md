@@ -1,6 +1,6 @@
 # Moonlick
 
-**Free MIDI idea generator for chill electronic and lounge music. VST3 for Windows.**
+**Free MIDI idea generator for chill electronic and lounge music. VST3 for Windows and macOS, plus AU for Logic and GarageBand.**
 
 ![Moonlick: genre cards, instrument, piano roll and the Generate button](docs/screenshot.png)
 
@@ -8,7 +8,7 @@ Pick a genre and an instrument, press **Generate**, and Moonlick writes a melody
 
 ## Download
 
-**[Download Moonlick v0.1.0 for Windows](../../releases/latest)** (free)
+**[Download Moonlick v0.1.0 for Windows or Mac](../../releases/latest)** (free)
 
 ## What it does
 
@@ -26,6 +26,8 @@ The built-in sounds are quick sketches so you can hear the idea. For the real so
 
 ## Install
 
+### Windows
+
 1. Download `Moonlick-v0.1.0-win64.zip` from [Releases](../../releases/latest) and unzip it.
 2. Copy the **`Moonlick.vst3`** folder to `C:\Program Files\Common Files\VST3\`.
 3. Open your DAW and rescan plugins. Moonlick is listed as an instrument (VST3 › Instrument › Generator).
@@ -33,6 +35,18 @@ The built-in sounds are quick sketches so you can hear the idea. For the real so
 No DAW? Run **`Moonlick.exe`** for the standalone app.
 
 **Needs:** Windows 10 or 11 (64-bit), a VST3 host, and the Microsoft Edge WebView2 Runtime. WebView2 comes with Windows 11 and most up-to-date Windows 10 PCs. If the window stays blank, [install WebView2](https://developer.microsoft.com/microsoft-edge/webview2/).
+
+### macOS
+
+1. Download `Moonlick-v0.1.0-mac.zip` from [Releases](../../releases/latest) and unzip it. It runs on Apple Silicon and Intel Macs with macOS 11 or later.
+2. Copy **`Moonlick.vst3`** to `~/Library/Audio/Plug-Ins/VST3/` (Ableton Live and most DAWs) and **`Moonlick.component`** to `~/Library/Audio/Plug-Ins/Components/` (Logic Pro, GarageBand).
+3. Moonlick is free and not notarised by Apple, so macOS blocks it the first time. In Terminal, run:
+   ```
+   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Moonlick.vst3 ~/Library/Audio/Plug-Ins/Components/Moonlick.component
+   ```
+4. Rescan plugins in your DAW. `Moonlick.app` is the standalone version.
+
+In Logic, the AU loads as an instrument and plays its own preview sound; Logic can't send an instrument plugin's MIDI to another track. To drive your own instruments, use the VST3 in Ableton Live.
 
 ## Use it with Scaler 3 in Ableton Live
 
