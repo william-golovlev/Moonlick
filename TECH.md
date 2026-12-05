@@ -44,7 +44,24 @@ Moonlick does not run a neural network. It is a **generative music system**: han
 
 ## How it was built
 
-Moonlick was designed and built with **Claude Code**, Anthropic's agentic coding tool. Claude did the dataset analysis script, the generator, the UI mockups, the C++ plugin, the build setup and the automated tests, iterating on the developer's design feedback.
+I built Moonlick as the product owner and lead, with **Claude Code** (Anthropic's coding agent) as my main implementation partner. The split was:
+
+- **What I owned.**
+  - The product idea: a plugin that follows Scaler 3's chords inside Ableton and adds organic riffs, rather than competing with Scaler or Riffer.
+  - The genre list and each genre's default instrument.
+  - The UI direction and the call on every design iteration.
+  - Scope decisions, for example:
+    - read only the chord track of a Scaler export and ignore its melody and bass;
+    - keep the electronic instruments;
+    - let people load their own instrument plugin.
+  - Engineering constraints, such as no paid APIs or AI calls at runtime and a build toolchain kept inside the project folder.
+  - Hands-on testing. I played every version and reported what was wrong: layout shifts, distracting animations, effects that felt flat, controls that didn't make sense to a producer. Then I decided which fixes shipped.
+- **What Claude did.**
+  - Wrote most of the code to my specs: the dataset analysis script, the generator, the HTML mockups, the C++/JUCE plugin, the build setup and the automated tests.
+  - Researched the options I chose between.
+  - Ran the test suites and fixed the failures they found.
+
+So the musical judgement, product decisions and quality bar are mine, and much of the typing is Claude's. Getting good output meant working through it the way you would with a fast junior engineer: clear requirements, short feedback loops, and not accepting a result until it sounded and looked right.
 
 ## Test results (2026-12-05, v0.1 plugin)
 
