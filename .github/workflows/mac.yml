@@ -67,7 +67,8 @@ jobs:
         run: |
           TAG=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
           if [ -n "$TAG" ]; then
-            VER=$(sed -n 's/^project(Moonlick VERSION \([0-9.]*\).*//p' plugin/CMakeLists.txt)
+            VER=$(grep -o 'project(Moonlick VERSION [0-9.]*' plugin/CMakeLists.txt | awk '{print $NF}')
+            [ -n "$VER" ] || { echo 'could not read the version'; exit 1; }
             cp Moonlick-mac.zip "Moonlick-v$VER-mac.zip"
             gh release delete-asset "$TAG" Moonlick-v3.22-mac.zip -y 2>/dev/null || true   # misnamed by an earlier run
             gh release upload "$TAG" "Moonlick-v$VER-mac.zip" --clobber
