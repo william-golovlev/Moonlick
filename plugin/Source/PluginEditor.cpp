@@ -6,9 +6,11 @@ juce::WebBrowserComponent::Options MoonlickEditor::makeOptions()
     auto& p = proc;
     using Opt = juce::WebBrowserComponent::Options;
     return Opt {}
+       #if JUCE_WINDOWS
         .withBackend (Opt::Backend::webview2)
         .withWinWebView2Options (Opt::WinWebView2 {}
             .withUserDataFolder (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("MoonlickWebView")))
+       #endif
         .withNativeIntegrationEnabled()
         .withKeepPageLoadedWhenBrowserIsHidden()
         .withEventListener ("riff", [&p] (juce::var v) { p.setRiff (v); })

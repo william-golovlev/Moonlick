@@ -1,0 +1,75 @@
+# Builds the macOS version (VST3 + AU + standalone, Apple Silicon and Intel) on GitHub's free Mac runners,
+# checks it with Apple's auval and the Moonlick host test, and attaches the zip to the latest release.
+name: macOS build
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure
+        run: >
+          cmake -S plugin -B build -G Xcode
+          -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Build
+        run: cmake --build build --config Release --parallel -- -quiet
+
+      - name: Collect and sign (ad hoc)
+        run: |
+          set -e
+          ART=build/Moonlick_artefacts/Release
+          mkdir -p dist
+          cp -R "$ART/VST3/Moonlick.vst3" "$ART/AU/Moonlick.component" "$ART/Standalone/Moonlick.app" dist/
+          for b in dist/*; do codesign --force --deep --sign - "$b"; done
+          lipo -info dist/Moonlick.vst3/Contents/MacOS/Moonlick
+
+      - name: Host test (VST3)
+        run: |
+          T=$(find build -path '*Release*' -name MoonlickHostTest -type f -perm -u+x | head -1)
+          "$T" dist/Moonlick.vst3
+
+      - name: Apple auval (AU)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R dist/Moonlick.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          auval -a | grep -i moonlick
+          auval -strict -v aumu Mlk1 Mnlk
+
+      - name: Zip
+        run: |
+          cp docs/INSTALL-mac.txt dist/ 2>/dev/null || true
+          cd dist && ditto -c -k --keepParent . ../Moonlick-mac.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Moonlick-mac
+          path: Moonlick-mac.zip
+
+      - name: Attach to the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
+          if [ -n "$TAG" ]; then
+            VER=$(grep -m1 -o 'VERSION [0-9.]*' plugin/CMakeLists.txt | cut -d' ' -f2)
+            cp Moonlick-mac.zip "Moonlick-v$VER-mac.zip"
+            gh release upload "$TAG" "Moonlick-v$VER-mac.zip" --clobber
+          else
+            echo "No release yet, skipping upload"
+          fi

@@ -1,0 +1,17 @@
+Moonlick for macOS (Apple Silicon and Intel, macOS 11 or later)
+
+1. Copy the plugins:
+   Moonlick.vst3       ->  ~/Library/Audio/Plug-Ins/VST3/          (Ableton Live, most DAWs)
+   Moonlick.component  ->  ~/Library/Audio/Plug-Ins/Components/    (Logic Pro, GarageBand)
+   Moonlick.app        ->  Applications (optional standalone app)
+
+2. Moonlick is free and not notarised by Apple, so macOS blocks it the first time.
+   Open Terminal and run:
+
+   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Moonlick.vst3 ~/Library/Audio/Plug-Ins/Components/Moonlick.component
+
+   (and the same for /Applications/Moonlick.app if you use it), then rescan plugins in your DAW.
+
+Note for Logic: Moonlick's AU loads as an instrument, so you hear its preview sound.
+Logic does not route MIDI out of instrument plugins to other tracks; in Ableton Live,
+use the VST3 and route its MIDI to your own instrument track.

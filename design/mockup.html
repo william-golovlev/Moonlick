@@ -574,7 +574,7 @@ const S = {
 };
 const $ = (s) => document.querySelector(s);
 // Inside the plugin (a WebView2 window) the C++ side plays the notes in time with the DAW.
-const IN_PLUGIN = !!(window.chrome?.webview && window.__JUCE__?.backend);
+const IN_PLUGIN = !!window.__JUCE__?.backend;   // set by JUCE in WebView2 (Windows) and WKWebView (macOS)
 const bridge = {
   send(id, payload) { if (IN_PLUGIN) window.__JUCE__.backend.emitEvent(id, payload); },
   on(id, fn) { if (IN_PLUGIN) window.__JUCE__.backend.addEventListener(id, fn); },

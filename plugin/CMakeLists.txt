@@ -6,7 +6,15 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 # Everything the build needs lives inside the project folder (see ../toolchain and ../vendor).
-set(JUCE_WEBVIEW2_PACKAGE_LOCATION "${CMAKE_CURRENT_LIST_DIR}/../toolchain/webview2" CACHE PATH "" FORCE)
+# On Windows the UI runs in WebView2; on macOS it runs in the system WKWebView.
+if(WIN32)
+    set(JUCE_WEBVIEW2_PACKAGE_LOCATION "${CMAKE_CURRENT_LIST_DIR}/../toolchain/webview2" CACHE PATH "" FORCE)
+    set(MOONLICK_FORMATS VST3 Standalone)
+    set(MOONLICK_WEBVIEW2 TRUE)
+else()
+    set(MOONLICK_FORMATS VST3 AU Standalone)   # AU for Logic and GarageBand
+    set(MOONLICK_WEBVIEW2 FALSE)
+endif()
 add_subdirectory(../vendor/JUCE JUCE)
 
 juce_add_plugin(Moonlick
@@ -14,13 +22,14 @@ juce_add_plugin(Moonlick
     PLUGIN_MANUFACTURER_CODE Mnlk
     PLUGIN_CODE Mlk1
     PRODUCT_NAME "Moonlick"
-    FORMATS VST3 Standalone
+    FORMATS ${MOONLICK_FORMATS}
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
     NEEDS_MIDI_OUTPUT TRUE
     IS_MIDI_EFFECT FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS TRUE
-    NEEDS_WEBVIEW2 TRUE
+    NEEDS_WEBVIEW2 ${MOONLICK_WEBVIEW2}
+    AU_MAIN_TYPE kAudioUnitType_MusicDevice
     COPY_PLUGIN_AFTER_BUILD FALSE
     VST3_CATEGORIES Instrument Generator)
 
@@ -38,8 +47,10 @@ target_sources(Moonlick PRIVATE
 target_compile_definitions(Moonlick PUBLIC
     JUCE_WEB_BROWSER=1
     JUCE_USE_CURL=0
-    JUCE_VST3_CAN_REPLACE_VST2=0
-    JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1)
+    JUCE_VST3_CAN_REPLACE_VST2=0)
+if(WIN32)
+    target_compile_definitions(Moonlick PUBLIC JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1)
+endif()
 
 target_link_libraries(Moonlick
     PRIVATE MoonlickUI juce::juce_audio_utils juce::juce_gui_extra
