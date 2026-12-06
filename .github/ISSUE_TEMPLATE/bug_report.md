@@ -5,7 +5,7 @@ title: "Bug: "
 labels: bug
 ---
 
-**Moonlick version:** 0.2.0
+**Moonlick version:** 0.2.1
 **Plugin (VST3) or standalone app:**
 **DAW and version:**
 **Windows version:**

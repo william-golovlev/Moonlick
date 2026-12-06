@@ -47,14 +47,14 @@ public:
 
     // your own instrument plugin (message thread)
     PluginCatalog& getCatalog() { return *catalog; }
-    void openOwnWindow();
+    void openOwnWindow();                // the hosted instrument's own window (opens once it has loaded)
 
 private:
     void handleAsyncUpdate() override;   // loads or switches the hosted instrument on the message thread
     void timerCallback() override { cacheOwnState(); }
     void changeListenerCallback (juce::ChangeBroadcaster*) override   // the plugin scan moved on
     {
-        if (wantedOwn.isNotEmpty() && (wantedOwn != hostedId || ! hostedOn.load()) && catalog->hasScanned()) triggerAsyncUpdate();
+        if (wantedOwn.isNotEmpty() && (wantedOwn != hostedId || ! hostedOn.load()) && ! catalog->isScanning()) triggerAsyncUpdate();
     }
     void cacheOwnState();                // its settings, for hosts that save from another thread
     void renderHosted (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& notes, int n);
@@ -104,6 +104,7 @@ private:
     std::atomic<bool> hostedOn { false };
     bool hostWasOn = false;
     std::unique_ptr<juce::DocumentWindow> ownWindow;
+    bool openWhenLoaded = false;          // ⧉ pressed (or a plugin just picked) before it finished loading
 
     JUCE_DECLARE_WEAK_REFERENCEABLE (MoonlickProcessor)
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MoonlickProcessor)

@@ -3,8 +3,9 @@
 
 // The VST3 instruments installed on this computer, so a Moonlick part can be played by one of them.
 // One catalog is shared by every Moonlick in the session (juce::SharedResourcePointer). The list is
-// cached on disk; the first time it is needed it is built by a scan on a background thread, and the
-// UI can ask for a fresh rescan. A plugin that crashes the scan is skipped next time.
+// cached on disk and never rebuilt from scratch: once per session Moonlick quietly looks for plugins that
+// are new (or updated, or uninstalled) since the list was saved, on a background thread. Rescan does the
+// same and also gives plugins that failed before another try. A plugin that crashes the scan is skipped.
 class PluginCatalog : public juce::ChangeBroadcaster, private juce::Thread
 {
 public:
@@ -13,9 +14,10 @@ public:
 
     juce::AudioPluginFormatManager& formats() { return formatManager; }
 
-    void scanIfNeverScanned();
-    void rescan();
-    bool isScanning() const { return isThreadRunning(); }
+    void lookForNew();                    // once per session; only new or changed plugin files are opened
+    void rescan();                        // the same, now, and failed plugins are tried again
+    bool isScanning() const { return busy; }
+    bool checkedThisSession() const { return checked; }
     juce::String nowScanning() const { const juce::ScopedLock l (lock); return scanningName; }
     bool hasScanned() const { return scannedOnce; }
 
@@ -32,5 +34,5 @@ private:
     juce::File folder, cacheFile, pedalFile;
     mutable juce::CriticalSection lock;
     juce::String scanningName, searchPath;
-    std::atomic<bool> scannedOnce { false }, fullRescan { false };
+    std::atomic<bool> scannedOnce { false }, retryFailed { false }, checked { false }, busy { false };
 };

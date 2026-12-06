@@ -16,7 +16,7 @@ juce::WebBrowserComponent::Options MoonlickEditor::makeOptions()
         .withEventListener ("riff", [&p] (juce::var v) { p.setRiff (v); })
         .withEventListener ("state", [&p] (juce::var v) { p.setUiState (v.toString()); })
         .withEventListener ("transport", [&p] (juce::var v) { p.setTransport ((bool) v.getProperty ("play", false), v.getProperty ("mode", "loop").toString()); })
-        .withEventListener ("plugins", [this] (juce::var) { proc.getCatalog().scanIfNeverScanned(); sendPluginList(); })
+        .withEventListener ("plugins", [this] (juce::var) { proc.getCatalog().lookForNew(); sendPluginList(); })
         .withEventListener ("rescan", [this] (juce::var) { proc.getCatalog().rescan(); sendPluginList(); })
         .withEventListener ("ownWindow", [this] (juce::var) { proc.openOwnWindow(); })
         .withEventListener ("hello", [this] (juce::var)
@@ -36,6 +36,7 @@ MoonlickEditor::MoonlickEditor (MoonlickProcessor& p)
     setSize (1180, 740);
     web.goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
     proc.getCatalog().addChangeListener (this);
+    proc.getCatalog().lookForNew();   // quietly, in the background: picks up instruments installed since last time
     startTimerHz (30);
 }
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.2.1
+
+- Picking one of your own instruments under **＋ Load plugin** now opens its window straight away, so you can choose its sounds and presets (Kontakt, for example). Click its name, or **Open**, to bring the window back; **▾** picks another instrument.
+- Changing genre no longer drops the plugin you loaded: an instrument played by your own plugin stays when you switch genres.
+- The list of your instruments is never rebuilt from scratch. Each time you open Moonlick it quietly checks for instruments installed (or removed) since last time and adds them; plugins already on the list aren't opened again. **Rescan** does the same right away and gives plugins that failed before another try.
+- The Generate button has one refresh icon for every genre (it still takes the genre's colour).
+- The instrument name is smaller, so the rest of the window has more room, and the moon in the logo now sits level with the word.
+
 ## v0.2.0
 
 - Every instrument now has its own built-in sound in the plugin (before, they all played the same sine tone): plucked strings for nylon guitar, lap steel, sitar, harp and upright bass; struck bars for kalimba, marimba, vibraphone and handpan; piano, Rhodes and Wurlitzer keys; breathy sax, muted trumpet, flute and pan flute; and the synth pad, pluck, saw lead, acid line and chord stab. A soft echo and room sit behind them.

@@ -80,21 +80,25 @@ PluginCatalog::PluginCatalog() : juce::Thread ("Moonlick plugin scan")
 
 PluginCatalog::~PluginCatalog() { stopThread (8000); }
 
-void PluginCatalog::scanIfNeverScanned()
+void PluginCatalog::lookForNew()
 {
-    if (! scannedOnce && ! isThreadRunning()) { fullRescan = false; startThread(); }
+    if (checked || isThreadRunning()) return;
+    checked = true; retryFailed = false; busy = true;
+    startThread();
 }
 
 void PluginCatalog::rescan()
 {
     if (isThreadRunning()) return;
-    fullRescan = true;
+    checked = true; retryFailed = true; busy = true;
     startThread();
 }
 
 void PluginCatalog::run()
 {
+    busy = true;
     sendChangeMessage();
+    if (retryFailed.exchange (false)) known.clearBlacklistedFiles();
     for (auto* format : formatManager.getFormats())
     {
         // forget plugins that were uninstalled
@@ -108,11 +112,12 @@ void PluginCatalog::run()
         {
             { const juce::ScopedLock l (lock); scanningName = juce::File (scanner.getNextPluginFileThatWillBeScanned()).getFileNameWithoutExtension(); }
             sendChangeMessage();
-            if (! scanner.scanNextFile (! fullRescan.load(), name)) break;
+            if (! scanner.scanNextFile (true, name)) break;   // files already in the list (and unchanged) aren't opened again
         }
     }
     { const juce::ScopedLock l (lock); scanningName = {}; }
     if (! threadShouldExit()) { scannedOnce = true; save(); }
+    busy = false;
     sendChangeMessage();
 }
 

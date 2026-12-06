@@ -34,8 +34,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* header */
 .top { position: absolute; left: 44px; right: 44px; top: 22px; display: flex; align-items: center; gap: 24px; z-index: 30; height: 32px; }
 .mark { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: 25px; letter-spacing: -.01em; margin-right: auto; display: flex; align-items: center; gap: 8px; }
-.mark i { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); position: relative; display: inline-block; top: -1px; }
-.mark i::after { content: ''; position: absolute; width: 11px; height: 11px; border-radius: 50%; background: var(--bg); right: -3px; top: -2px; }
+.mark i { width: 15px; height: 15px; border-radius: 50%; background: var(--ink); position: relative; display: inline-block; top: 2px; }
+.mark i::after { content: ''; position: absolute; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); right: -3px; top: -2px; }
 .tbtn { font-size: 14px; font-weight: 500; display: inline-flex; align-items: baseline; gap: 6px; }
 .tbtn .car { font-size: 10px; opacity: .6; }
 .tbtn:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
@@ -60,11 +60,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .genre .tick svg { position: static; width: 13px; height: 13px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 
 /* instrument */
-.instrument { position: absolute; left: 38px; top: 190px; display: flex; align-items: center; gap: 2px; z-index: 25; }
+.instrument { position: absolute; left: 38px; top: 194px; display: flex; align-items: center; gap: 2px; z-index: 25; }
 .arrow { width: 34px; height: 54px; font-size: 32px; font-family: var(--serif); opacity: .35; }
 .arrow:hover { opacity: 1; }
-.inst-name { font-family: var(--serif); font-style: normal; font-weight: var(--dw); font-variation-settings: 'SOFT' var(--soft), 'WONK' var(--wonk); font-size: 64px; line-height: 1; letter-spacing: -.035em; display: flex; align-items: baseline; gap: 12px; padding: 0 6px; white-space: nowrap; }
-.inst-name .car { font-style: normal; font-size: 18px; opacity: .4; transform: translateY(-8px); }
+.inst-name { font-family: var(--serif); font-style: normal; font-weight: var(--dw); font-variation-settings: 'SOFT' var(--soft), 'WONK' var(--wonk); font-size: 52px; line-height: 1; letter-spacing: -.03em; display: flex; align-items: baseline; gap: 12px; padding: 0 6px; white-space: nowrap; }
+.inst-name .car { font-style: normal; font-size: 16px; opacity: .4; transform: translateY(-6px); }
 .inst-name:hover .car { opacity: 1; }
 .own { display: inline-flex; align-items: baseline; gap: 7px; font-size: 12.5px; font-weight: 500; padding: 4px 12px; border: 1px dashed rgba(30, 26, 22, .4); border-radius: 999px; white-space: nowrap; opacity: 1; }
 .own:hover { border-style: solid; }
@@ -72,7 +72,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .own .o-l { font: 9.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; opacity: .55; }
 .own .o-x { opacity: .45; margin-left: 2px; padding: 0 2px; }
 .own .o-x:hover { opacity: 1; }
-.own-menu { left: 40px; top: 290px; width: 460px; }
+.own-menu { left: 40px; top: 284px; width: 460px; }
 .own-menu p { font-size: 13px; opacity: .7; margin: 6px 0 12px; line-height: 1.45; }
 .own-menu .plist { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
 .own-menu .plist button { font-family: var(--serif); font-size: 21px; text-align: left; opacity: .6; }
@@ -87,9 +87,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .rescan svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .rescan.spin svg { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.own .o-w { opacity: .45; padding: 0 2px; }
-.own .o-w:hover { opacity: 1; }
-.inst-sub { position: absolute; left: 46px; top: 260px; font-size: 13.5px; display: flex; gap: 14px; align-items: center; z-index: 25; }
+.own .o-w { font: 600 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; margin-left: 2px; border-radius: 999px; background: rgba(30, 26, 22, .88); color: #fff; }
+.own .o-w:hover { background: var(--accent); }
+.own .o-m { opacity: .45; padding: 0 2px; font-size: 10px; }
+.own .o-m:hover { opacity: 1; }
+.inst-sub { position: absolute; left: 46px; top: 254px; font-size: 13.5px; display: flex; gap: 14px; align-items: center; z-index: 25; }
 .inst-sub #instTag { opacity: .6; }
 
 .style-pick { position: absolute; right: 44px; top: 200px; text-align: right; z-index: 25; }
@@ -102,7 +104,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .menu { position: absolute; z-index: 40; background: var(--bg); box-shadow: 0 20px 50px rgba(30, 20, 10, .2), 0 0 0 1px rgba(30, 26, 22, .12); padding: 22px 26px; display: none; border-radius: 4px; }
 .menu.open { display: block; animation: drop .18s ease-out; }
 @keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
-.inst-menu { left: 40px; top: 258px; }
+.inst-menu { left: 40px; top: 250px; }
 .inst-menu.open { display: grid; grid-template-columns: repeat(6, auto); gap: 8px 36px; }
 .inst-menu .col { display: flex; flex-direction: column; gap: 3px; }
 .inst-menu .lbl { margin-bottom: 6px; }
@@ -183,9 +185,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .checks .bad { color: #b3261e; opacity: 1; }
 .generate { font-family: var(--serif); font-size: 38px; font-weight: 500; font-variation-settings: 'SOFT' var(--soft), 'WONK' var(--wonk); letter-spacing: -.02em; display: flex; align-items: center; gap: 14px; text-align: left; line-height: 1; }
 .generate .star { width: 46px; height: 46px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; transition: transform .3s; flex: none; }
-.generate .star svg { width: 22px; height: 22px; fill: #fff; overflow: visible; }
-.generate:hover .star { transform: rotate(45deg); }
-.generate:active .star { transform: rotate(90deg) scale(.92); }
+.generate .star svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.generate:hover .star { transform: rotate(90deg); }
+.generate:active .star { transform: rotate(180deg) scale(.92); }
 .cap { display: block; font: 400 10.5px var(--mono); letter-spacing: .02em; opacity: .55; margin-top: 5px; }
 .act { font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 8px; white-space: nowrap; text-align: left; }
 .act .t { line-height: 1.1; }
@@ -317,7 +319,7 @@ html.in-plugin .plugin { border-radius: 0; box-shadow: none; }
   <div class="edit-hint">click to add · drag to move · drag the end to resize · double-click to delete</div>
 
   <div class="actions">
-    <button class="generate" id="generate"><span class="star"><svg viewBox="0 0 24 24" id="genIcon"></svg></span><span>Generate<span class="cap">new rhythm, new notes</span></span></button>
+    <button class="generate" id="generate"><span class="star"><svg viewBox="0 0 24 24" class="refresh"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9"/><path d="M18.8 3.2v4.6h-4.6M5.2 20.8v-4.6h4.6"/></svg></span><span>Generate<span class="cap">new rhythm, new notes</span></span></button>
     <button class="act" id="variation"><svg viewBox="0 0 14 14"><path d="M7 1.5a5.5 5.5 0 105.2 3.7l1.5-.5A7 7 0 117 0v-1.5 3l3 0-3 2.2z"/></svg><span class="t"><span>Variation</span><span class="cap">same rhythm, new notes</span></span></button>
     <span class="spacer"></span>
     <button class="clip-tile" id="dragSection" draggable="true" title="Drag onto a track, or click to save"><span class="tile"><svg id="tileSec" preserveAspectRatio="none"></svg></span><span class="cap2"><b id="dragSecName">Loop</b>drag onto a track</span></button>
@@ -418,13 +420,6 @@ const GENRE_TYPE = {
   psychill:  { w: 470, soft: 100, wonk: 1, it: 'italic' },
   lounge:    { w: 560, soft: 0,   wonk: 0, it: 'normal' },
   organic:   { w: 440, soft: 100, wonk: 1, it: 'normal' },
-};
-const GEN_ICON = {
-  balearic: '<circle cx="12" cy="12" r="4.6"/><path d="M12 2.2v3.2M12 18.6v3.2M2.2 12h3.2M18.6 12h3.2M5.1 5.1l2.2 2.2M16.7 16.7l2.2 2.2M5.1 18.9l2.2-2.2M16.7 7.3l2.2-2.2" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/>',
-  downtempo: '<path d="M15.2 3a9 9 0 1 0 5.8 14.6A7.4 7.4 0 0 1 15.2 3z"/>',
-  psychill: '<circle cx="12" cy="12" r="9.4" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="5.4" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="2"/>',
-  lounge: '<path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/>',
-  organic: '<path d="M4.5 19.5C4.5 10.5 10.5 4 20 3.8c0 9.5-6.2 15.7-15.5 15.7z"/><path d="M5 19L14.5 9.5" fill="none" stroke="var(--accent)" stroke-width="1.7" stroke-linecap="round"/>',
 };
 const BASE_SECTIONS = ['intro', 'main', 'breakdown', 'outro'];
 const BASE_NAMES = { intro: 'Intro', main: 'Main loop', breakdown: 'Breakdown', outro: 'Outro' };
@@ -1345,7 +1340,6 @@ function renderTheme() {
   const g = G(), ty = GENRE_TYPE[S.genre], p = $('#plugin').style;
   p.setProperty('--bg', g.bg); p.setProperty('--accent', g.accent);
   p.setProperty('--dw', ty.w); p.setProperty('--soft', ty.soft); p.setProperty('--wonk', ty.wonk); p.setProperty('--dit', ty.it);
-  if ($('#genIcon').dataset.g !== S.genre) { $('#genIcon').innerHTML = GEN_ICON[S.genre]; $('#genIcon').dataset.g = S.genre; }
   scene.setGenre(S.genre);
 }
 function renderHeader() {
@@ -1358,7 +1352,7 @@ function renderHeader() {
   const i = INST[S.inst], gi = GENRE_INSTR[S.genre], gn = G().name;
   $('#instName').textContent = i.name; $('#instTag').textContent = i.tag;
   const own = S.own[S.inst]; $('#ownBtn').classList.toggle('on', !!own);
-  $('#ownBtn').innerHTML = own ? `<span class="o-l">plugin</span><span>${esc(own.name)}</span>${IN_PLUGIN ? '<span class="o-w" data-w title="Open its window">⧉</span>' : ''}<span class="o-x" data-x title="Back to Moonlick's own sound">✕</span>` : '＋ Load plugin';
+  $('#ownBtn').innerHTML = own ? `<span class="o-l">plugin</span><span>${esc(own.name)}</span>${IN_PLUGIN ? `<span class="o-w" data-w title="Open ${esc(own.name)} to pick its sounds and presets">Open ⧉</span>` : ''}<span class="o-m" data-m title="Pick another instrument">▾</span><span class="o-x" data-x title="Back to Moonlick's own sound">✕</span>` : '＋ Load plugin';
   renderOwnMenu();
   renderSrc();
   const fams = [...new Set(INSTRUMENTS.map((x) => x.fam))];
@@ -1398,7 +1392,7 @@ function renderOwnMenu() {
   const status = plugins.scanning ? `<span class="mock">looking for instruments${plugins.now ? ` · ${esc(plugins.now)}` : '…'}</span>`
     : plugins.list.length ? `<span class="mock">${plugins.list.length} instrument${plugins.list.length > 1 ? 's' : ''} found · VST3</span>`
     : `<span class="mock">${plugins.scanned ? 'no VST3 instruments found. Install one, then press Rescan' : 'looking for instruments…'}</span>`;
-  $('#ownMenu').innerHTML = head + `<p>Moonlick keeps writing the ${nm} part and the instrument you pick plays it, right here. Press ⧉ next to its name to open its window.</p>
+  $('#ownMenu').innerHTML = head + `<p>Moonlick keeps writing the ${nm} part and the instrument you pick plays it, right here. Its window opens so you can pick its sounds and presets; click its name to open it again.</p>
     <div class="plist"><button data-own="" class="${own ? '' : 'sel'}">Moonlick's own sound<small>built-in</small></button>${items}</div>${status}`;
 }
 let liveChord = '';
@@ -1723,8 +1717,9 @@ function wire() {
     const b = e.target.closest('[data-g]'); if (!b || b.dataset.g === S.genre) return;
     restartIfPlaying(() => {
       const g = b.dataset.g, before = S.inst; S.genre = g; S.swing = null; S.bpm = null;
-      // keep an instrument you chose yourself if it suits the new genre, otherwise use the genre's usual pick
-      if (!S.userPicked || !suits(S.inst)) { S.inst = GENRE_INSTR[g].def; S.userPicked = false; }
+      // keep an instrument you chose yourself if it suits the new genre, otherwise use the genre's usual pick.
+      // An instrument played by one of your own plugins always stays: changing genre never drops your plugin.
+      if (!S.own[S.inst] && (!S.userPicked || !suits(S.inst))) { S.inst = GENRE_INSTR[g].def; S.userPicked = false; }
       regenerate();
       if (S.inst !== before) toast(`${G().name}: ${INST[S.inst].name.toLowerCase()}`);
     });
@@ -1734,7 +1729,8 @@ function wire() {
   $('#ownBtn').addEventListener('click', (e) => {
     e.stopPropagation();
     if (e.target.closest('[data-x]')) { delete S.own[S.inst]; renderHeader(); pushRiff(true); return; }
-    if (e.target.closest('[data-w]')) { bridge.send('ownWindow', {}); return; }
+    // with a plugin loaded, clicking its name (or Open) opens the plugin itself; ▾ shows the list
+    if (S.own[S.inst] && IN_PLUGIN && !e.target.closest('[data-m]')) { bridge.send('ownWindow', {}); return; }
     closeMenus('#ownMenu'); $('#ownMenu').classList.toggle('open');
     if ($('#ownMenu').classList.contains('open')) bridge.send('plugins', {});
   });
@@ -1743,8 +1739,9 @@ function wire() {
     if (e.target.closest('[data-rescan]')) { if (!plugins.scanning) { plugins.scanning = true; bridge.send('rescan', {}); renderOwnMenu(); } return; }
     const b = e.target.closest('[data-own]'); if (!b) return;
     const p = plugins.list.find((x) => x.id === b.dataset.own);
-    if (p) { S.own[S.inst] = { id: p.id, name: p.name }; ownError = ''; toast(`${p.name} plays the ${INST[S.inst].name.toLowerCase()} part · ⧉ opens its window`, 3500); } else delete S.own[S.inst];
+    if (p) { S.own[S.inst] = { id: p.id, name: p.name }; ownError = ''; toast(`${p.name} plays the ${INST[S.inst].name.toLowerCase()} part`, 3500); } else delete S.own[S.inst];
     $('#ownMenu').classList.remove('open'); renderHeader(); pushRiff(true);
+    if (p) bridge.send('ownWindow', {});   // open the plugin right away (it opens once it has loaded)
   });
   $('#instMenu').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; $('#instMenu').classList.remove('open'); setInst(b.dataset.i); });
   $('#srcBtn').addEventListener('click', (e) => { e.stopPropagation(); openDrawer('chords'); });

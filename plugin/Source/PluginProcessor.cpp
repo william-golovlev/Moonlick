@@ -308,13 +308,14 @@ void MoonlickProcessor::renderHosted (juce::AudioBuffer<float>& buffer, juce::Mi
 void MoonlickProcessor::handleAsyncUpdate()
 {
     const auto want = wantedOwn;
-    if (want.isEmpty()) { hostedOn = false; ownError = {}; return; }          // keep it loaded, in case it comes back
+    if (want.isEmpty()) { hostedOn = false; ownError = {}; openWhenLoaded = false; return; }   // keep it loaded, in case it comes back
     if (want == hostedId && hosted != nullptr)
     {
         if (pendingStateId == want && pendingState.getSize() > 0)   // a saved state for the plugin that is already loaded
             hosted->setStateInformation (pendingState.getData(), (int) pendingState.getSize());
         pendingState.reset(); pendingStateId = {};
         hostedOn = true; ownError = {};
+        if (std::exchange (openWhenLoaded, false)) openOwnWindow();
         return;
     }
 
@@ -322,12 +323,13 @@ void MoonlickProcessor::handleAsyncUpdate()
     if (! desc.has_value())
     {
         hostedOn = false;
-        if (! catalog->hasScanned())
+        if (! catalog->checkedThisSession() || catalog->isScanning())
         {
-            catalog->scanIfNeverScanned();   // the list isn't there yet (a new computer): look, then try again
+            catalog->lookForNew();   // maybe it's new (or this is a new computer): look, then try again when that's done
             ownError = {};
             return;
         }
+        openWhenLoaded = false;
         ownError = "couldn't find that plugin. Try Rescan";
         return;
     }
@@ -335,7 +337,7 @@ void MoonlickProcessor::handleAsyncUpdate()
     auto inst = catalog->formats().createPluginInstance (*desc, sampleRate, blockSize, err);
     if (inst == nullptr)
     {
-        hostedOn = false;
+        hostedOn = false; openWhenLoaded = false;
         ownError = desc->name + " didn't load" + (err.isNotEmpty() ? ": " + err : juce::String());
         return;
     }
@@ -357,6 +359,7 @@ void MoonlickProcessor::handleAsyncUpdate()
     hostedOn = true; ownError = {};
     inst.reset();   // the previous plugin, if any, outside the lock
     cacheOwnState();
+    if (std::exchange (openWhenLoaded, false)) openOwnWindow();
 }
 
 void MoonlickProcessor::cacheOwnState()
@@ -391,8 +394,10 @@ struct OwnWindow : juce::DocumentWindow
 
 void MoonlickProcessor::openOwnWindow()
 {
-    if (ownWindow != nullptr) { ownWindow->toFront (true); return; }
-    if (! hostedOn.load() || hosted == nullptr || ! hosted->hasEditor()) return;
+    if (wantedOwn.isEmpty()) return;
+    if (! hostedOn.load() || hosted == nullptr || hostedId != wantedOwn) { openWhenLoaded = true; return; }   // still loading
+    if (ownWindow != nullptr) { ownWindow->setMinimised (false); ownWindow->toFront (true); return; }
+    if (! hosted->hasEditor()) { ownError = hosted->getName() + " has no window of its own"; return; }
     if (auto* ed = hosted->createEditorAndMakeActive())
     {
         juce::WeakReference<MoonlickProcessor> self (this);
