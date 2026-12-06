@@ -46,6 +46,12 @@ std::shared_ptr<Riff> riffFromVar (const juce::var& v)
     r->preview = (bool) v.getProperty ("preview", true);
 
     r->bedInst = v.getProperty ("bedInst", "pad").toString();
+    r->kit = v.getProperty ("kit", "punchy").toString();
+    if (auto* mix = v.getProperty ("mix", {}).getDynamicObject())
+    {
+        auto vol = [mix] (const char* k) { return (float) juce::jlimit (0.0, 2.5, mix->hasProperty (k) ? (double) mix->getProperty (k) : 1.0); };   // up to +8 dB
+        r->mixLead = vol ("lead"); r->mixChords = vol ("chords"); r->mixBeat = vol ("beat");
+    }
     if (auto* obj = v.getProperty ("bed", {}).getDynamicObject())
     {
         r->chordsOn = true;

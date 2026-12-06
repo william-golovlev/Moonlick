@@ -5,6 +5,8 @@
 - Picking one of your own instruments under **＋ Load plugin** now opens its window straight away, so you can choose its sounds and presets (Kontakt, for example). Click its name, or **Open**, to bring the window back; **▾** picks another instrument.
 - Changing genre no longer drops the plugin you loaded: an instrument played by your own plugin stays when you switch genres.
 - The list of your instruments is never rebuilt from scratch. Each time you open Moonlick it quietly checks for instruments installed (or removed) since last time and adds them; plugins already on the list aren't opened again. **Rescan** does the same right away and gives plugins that failed before another try.
+- **Preview sound** now opens with a mixer: a volume slider each for the instrument (your own plugin too), the chords and the beat, with on/off for each. Pick the chords' sound (Warm Pad, Rhodes, Wurlitzer or Grand Piano) and the drum kit: Soft, Punchy (the new default) or Electronic (808-style boom and snap).
+- New default balance: the chord pad is quieter (about 3.5 dB) and the beat is louder and punchier (about 6 dB), so the groove comes through. The Soft kit and the sliders are there if you want it gentler.
 - The Generate button has one refresh icon for every genre (it still takes the genre's colour).
 - The instrument name is smaller, so the rest of the window has more room, and the moon in the logo now sits level with the word.
 

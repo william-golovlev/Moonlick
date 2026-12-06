@@ -222,6 +222,18 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
 input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--ink); border: 0; cursor: pointer; }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); cursor: pointer; }
 input[type=range]::-moz-range-progress { height: 2px; background: var(--ink); }
+.mixer { display: grid; grid-template-columns: 190px 1fr 190px; align-items: stretch; column-gap: 18px; margin-bottom: 10px; }
+.mixer > div { padding: 7px 0; border-bottom: 1px solid rgba(30, 26, 22, .15); display: flex; align-items: center; min-height: 46px; }
+.mixer > div > .slider { width: 100%; }
+.mixer .words button { font-size: 17px; }
+.mixer .mx-name { font-size: 15px; display: flex; align-items: center; gap: 9px; }
+.mixer .mx-name small { display: block; font-size: 11.5px; opacity: .55; }
+.mixer .mx-on { font: 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(30, 26, 22, .35); opacity: .6; }
+.mixer .mx-on.on { background: var(--ink); color: var(--bg); border-color: var(--ink); opacity: 1; }
+.mixer .words { margin: 0; }
+.mixer .mx-off { opacity: .4; }
+.mixer .slider { margin: 0; }
+.mixer .mx-note { font-size: 12.5px; opacity: .6; }
 .toggle { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid rgba(30, 26, 22, .15); font-size: 15px; width: 100%; text-align: left; }
 .toggle small { display: block; font-size: 12.5px; opacity: .6; margin-top: 2px; }
 .toggle .st { font: 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
@@ -571,7 +583,7 @@ const BEATS = {
 // ====================================================================
 const S = {
   genre: 'balearic', inst: 'nylon', userPicked: false, own: {}, previewOn: true, clip: null, clipErr: null, playMode: 'loop', key: 9, scale: 'Minor', bars: 4, mood: 'Dreamy', bpm: null,
-  follow: true, expr: true, chordsOn: true, beatOn: true, swing: null, humanize: .3, reg: 0,
+  follow: true, expr: true, chordsOn: true, beatOn: true, bedSound: 'pad', kit: 'punchy', mix: { lead: 70, chords: 70, beat: 70 }, swing: null, humanize: .3, reg: 0,
   style: 'auto', density: .5, length: .5, character: .7,
   sec: 'main', song: { intro: [], main: [], breakdown: [], outro: [] }, edited: {}, rs: 11, ns: 11,
   history: [], sel: null, view: null, tries: 0,
@@ -1064,6 +1076,7 @@ function wireRoll() {
 }
 function markEdited() { S.edited[S.sec] = true; }
 let riffTimer = 0;
+const bedInst = () => (S.bedSound === S.inst ? (S.inst === 'pad' ? 'rhodes' : 'pad') : S.bedSound);   // never the same sound as the part
 function pushRiff(now) {
   if (!IN_PLUGIN) return;
   clearTimeout(riffTimer);
@@ -1075,7 +1088,8 @@ function pushRiff(now) {
       bed[s] = Array.from({ length: S.bars }, (_, b) => voicing(b, 50, 66, 4)); ctxPart = null;   // the pad the preview plays
     }
     bridge.send('riff', { bars: S.bars, sections, chords, arrangement: ARRANGEMENT, sec: S.sec, role: role(), mode: S.playMode, key: S.key, scale: SCALES[S.scale], bpm: bpm(), swing: swingAmt(), preview: S.previewOn, inst: S.inst, own: S.own[S.inst]?.id || '',
-      bed: S.chordsOn ? bed : null, bedInst: S.inst === 'pad' ? 'rhodes' : 'pad', beat: S.beatOn ? BEATS[S.genre] : null });
+      bed: S.chordsOn ? bed : null, bedInst: bedInst(), beat: S.beatOn ? BEATS[S.genre] : null,
+      kit: S.kit, mix: { lead: mixGain(S.mix.lead), chords: mixGain(S.mix.chords), beat: mixGain(S.mix.beat) } });
     const { history, sel, ...rest } = S; bridge.send('state', JSON.stringify(rest));
   };
   if (now) go(); else riffTimer = setTimeout(go, 80);
@@ -1201,17 +1215,18 @@ function scheduleBar(secName, bar, bs) {
   for (const x of S.song[secName]) {
     if (Math.floor(x.t / 16) !== bar) continue;
     const time = Math.max(ctx.currentTime, when(bs, x.t % 16) + (Math.random() - .5) * .02 * S.humanize);
-    const vel = clamp(Math.round(x.v * (1 - S.humanize * .12 + Math.random() * S.humanize * .12)), 20, 127), dur = x.len * sd;
+    const vel = clamp(Math.round(x.v * (1 - S.humanize * .12 + Math.random() * S.humanize * .12) * Math.sqrt(mixGain(S.mix.lead))), 1, 127), dur = x.len * sd;
+    if (S.mix.lead <= 0) continue;
     playNote(lead, x, time + layback(), vel, dur);
     scene.push({ at: time + layback(), p: x.p, v: vel });
   }
   scene.push({ at: bs, kick: true, soft: true });
   ctxPart = secName; const bedV = voicing(bar, 50, 66, 4); ctxPart = null;
-  if (S.chordsOn && cur.bed) bedV.forEach((p) => cur.bed.start({ note: p, velocity: secName === 'breakdown' ? 44 : 36, time: bs, duration: 16 * sd }));
-  const beatOn = S.beatOn && cur.kit && !(mode === 'song' && secName === 'breakdown');
+  if (S.chordsOn && S.mix.chords > 0 && cur.bed) bedV.forEach((p) => cur.bed.start({ note: p, velocity: clamp(Math.round((secName === 'breakdown' ? 38 : 30) * Math.sqrt(mixGain(S.mix.chords))), 1, 127), time: bs, duration: 16 * sd }));
+  const beatOn = S.beatOn && S.mix.beat > 0 && cur.kit && !(mode === 'song' && secName === 'breakdown'), bg = Math.sqrt(mixGain(S.mix.beat));
   if (beatOn) for (const [nm, steps] of Object.entries(BEATS[S.genre])) {
     if (mode === 'song' && (secName === 'intro' || secName === 'outro') && nm !== 'kick' && !nm.startsWith('hh')) continue;
-    for (const s of steps) { cur.kit.start({ note: nm, velocity: nm === 'kick' ? 90 : /hh|cabasa|tambourine/.test(nm) ? 45 : 70, time: when(bs, s) }); if (nm === 'kick') scene.push({ at: when(bs, s), kick: true }); }
+    for (const s of steps) { cur.kit.start({ note: nm, velocity: clamp(Math.round((nm === 'kick' ? 112 : /hh|cabasa|tambourine/.test(nm) ? 60 : 92) * bg), 1, 127), time: when(bs, s) }); if (nm === 'kick') scene.push({ at: when(bs, s), kick: true }); }
   }
 }
 function tick() {
@@ -1243,7 +1258,7 @@ async function start(m) {
   mode = m; playing = true; ctx ||= new AudioContext(); ctx.resume(); renderPlay();
   toast(`loading ${INST[S.inst].name.toLowerCase()}…`, 15000);
   try {
-    const [lead, bed, kit] = await Promise.all([getInst(INST[S.inst].sound, leadVol()), getInst(S.inst === 'pad' ? SF('electric_piano_1') : SYN('pad'), S.inst === 'pad' ? 58 : 70), getDrums().catch(() => null)]);
+    const [lead, bed, kit] = await Promise.all([getInst(INST[S.inst].sound, leadVol()), getInst(INST[bedInst()].sound, 60), getDrums().catch(() => null)]);
     if (!playing || mode !== m) return;
     cur = { lead, bed, kit }; if (mode === 'song') { S.sec = ARRANGEMENT[0]; S.sel = null; renderSections(); renderRoll(false); renderChecks(); updateDragName(); }
     t0 = ctx.currentTime + .1; nextBar = 0; hideToast(); cancelAnimationFrame(raf); tick();
@@ -1678,12 +1693,30 @@ const DRAWERS = {
   mood: () => `<h2>Mood &amp; scale</h2><p class="desc">Mood nudges the register and how hard notes are played. The scale changes the colour of every note.</p><div class="dgrid" style="grid-template-columns:1fr 1fr">
     <div class="field"><span class="lbl">Mood</span><div class="words">${Object.keys(MOODS).map((m) => `<button data-mood="${m}" class="${m === S.mood ? 'sel' : ''}">${m}</button>`).join('')}</div></div>
     <div class="field"><span class="lbl">Scale</span><div class="words">${Object.keys(SCALES).map((s) => `<button data-scale="${s}" class="${s === S.scale ? 'sel' : ''}">${s}</button>`).join('')}</div></div></div>`,
-  sound: () => `<h2>Preview sound</h2><p class="desc">Only changes what you hear here. The MIDI you drag out is the same, apart from expression.</p><div style="max-width:640px">
-    ${IN_PLUGIN ? `<button class="toggle ${S.previewOn ? 'on' : ''}" data-t="previewOn"><span>Moonlick's own sound<small>Turn off when an instrument track takes Moonlick's MIDI, so you only hear your instrument</small></span><span class="st">${S.previewOn ? 'on' : 'off'}</span></button>` : ''}
-    <button class="toggle ${S.beatOn ? 'on' : ''}" data-t="beatOn"><span>Beat<small>A light ${G().name.toLowerCase()} groove underneath</small></span><span class="st">${S.beatOn ? 'on' : 'off'}</span></button>
-    <button class="toggle ${S.chordsOn ? 'on' : ''}" data-t="chordsOn"><span>Chords<small>A soft pad playing the progression</small></span><span class="st">${S.chordsOn ? 'on' : 'off'}</span></button>
-    <button class="toggle ${S.expr ? 'on' : ''}" data-t="expr"><span>Expression in MIDI<small>Swells, delayed vibrato (mod wheel), scoops, slides and falls written into the MIDI</small></span><span class="st">${S.expr ? 'on' : 'off'}</span></button></div>`,
+  sound: () => {
+    const own = S.own[S.inst], db = (k) => mixWord(S.mix[k]);
+    const onBtn = (t, label) => `<button class="mx-on ${S[t] ? 'on' : ''}" data-t="${t}" title="${label} on or off">${S[t] ? 'on' : 'off'}</button>`;
+    const leadOn = !IN_PLUGIN || own || S.previewOn;
+    return `<h2>Preview sound</h2><p class="desc">The mixer for what you hear here: the part, the chords under it and the beat. The MIDI you drag out is the same, apart from expression.</p>
+    <span class="lbl">Mixer</span><div class="mixer">
+      <div class="mx-name ${leadOn ? '' : 'mx-off'}">${IN_PLUGIN && !own ? onBtn('previewOn', "Moonlick's own sound") : ''}<span>Instrument<small>${esc(own ? own.name : INST[S.inst].name)}</small></span></div>
+      <div class="mx-note">${own ? 'your plugin plays the part' : IN_PLUGIN ? 'turn off when an instrument track takes Moonlick’s MIDI, so you only hear your instrument' : 'the part Moonlick writes'}</div>
+      <div>${slider('mix-lead', '', 0, 100, S.mix.lead, db('lead'))}</div>
+      <div class="mx-name ${S.chordsOn ? '' : 'mx-off'}">${onBtn('chordsOn', 'Chords')}<span>Chords<small>on the progression</small></span></div>
+      <div class="words">${BED_SOUNDS.map((k) => `<button data-bed="${k}" class="${k === S.bedSound ? 'sel' : ''}">${INST[k].name}</button>`).join('')}</div>
+      <div>${slider('mix-chords', '', 0, 100, S.mix.chords, db('chords'))}</div>
+      <div class="mx-name ${S.beatOn ? '' : 'mx-off'}">${onBtn('beatOn', 'Beat')}<span>Beat<small>${G().name.toLowerCase()} groove</small></span></div>
+      <div class="words">${Object.entries(KITS).map(([k, n]) => `<button data-kit="${k}" class="${k === S.kit ? 'sel' : ''}"${IN_PLUGIN ? '' : ' title="The kits are in the plugin; this preview has one kit"'}>${n}</button>`).join('')}</div>
+      <div>${slider('mix-beat', '', 0, 100, S.mix.beat, db('beat'))}</div>
+    </div><div style="max-width:640px">
+    <button class="toggle ${S.expr ? 'on' : ''}" data-t="expr"><span>Expression in MIDI<small>Swells, delayed vibrato (mod wheel), scoops, slides and falls written into the MIDI</small></span><span class="st">${S.expr ? 'on' : 'off'}</span></button></div>`;
+  },
 };
+// The mixer: 70 on a slider is the default level; the gain is squared so the slider feels even (100 = +6 dB, 0 = off).
+const BED_SOUNDS = ['pad', 'rhodes', 'wurli', 'piano'];
+const KITS = { warm: 'Soft', punchy: 'Punchy', electronic: 'Electronic' };
+const mixGain = (v) => (v / 70) ** 2;
+const mixWord = (v) => (v <= 0 ? 'off' : (v >= 70 ? '+' : '−') + Math.abs(Math.round(20 * Math.log10(mixGain(v)))) + ' dB');
 function slider(id, label, min, max, val, out, a = '', b = '') { return `<div class="slider"><span class="t">${label}<output>${out}</output></span><input type="range" data-sl="${id}" min="${min}" max="${max}" value="${val}">${a ? `<span class="ends"><span>${a}</span><span>${b}</span></span>` : ''}</div>`; }
 const TAB_NAMES = { chords: 'Chords', feel: 'Feel', mood: 'Mood & scale', sound: 'Preview sound' };
 function renderTabs() { document.querySelectorAll('#tabs button').forEach((b) => { const on = b.dataset.d === drawerOpen; b.classList.toggle('open', on); b.textContent = (on ? '− ' : '+ ') + TAB_NAMES[b.dataset.d]; }); }
@@ -1702,8 +1735,8 @@ function closeMenus(except) { ['#instMenu', '#keyMenu', '#styleMenu', '#ownMenu'
 // ====================================================================
 // Wiring
 // ====================================================================
-const sliderWord = (s, v) => (s === 'character' ? charWord(v / 100) : s === 'density' ? densWord(v / 100) : s === 'length' ? lenWord(v / 100) : s === 'swing' ? Math.round(50 + v * .17) + '%' : s === 'reg' ? (v > 0 ? '+' : '') + v + ' st' : v + '%');
-function onSliderInput(e) { const s = e.target.dataset.sl; if (!s) return; e.target.parentElement.querySelector('output').textContent = sliderWord(s, +e.target.value); }
+const sliderWord = (s, v) => (s.startsWith('mix-') ? mixWord(v) : s === 'character' ? charWord(v / 100) : s === 'density' ? densWord(v / 100) : s === 'length' ? lenWord(v / 100) : s === 'swing' ? Math.round(50 + v * .17) + '%' : s === 'reg' ? (v > 0 ? '+' : '') + v + ' st' : v + '%');
+function onSliderInput(e) { const s = e.target.dataset.sl; if (!s) return; e.target.parentElement.querySelector('output').textContent = sliderWord(s, +e.target.value); if (s.startsWith('mix-')) { S.mix = { ...S.mix, [s.slice(4)]: +e.target.value }; pushRiff(); } }
 function setInst(id) { restartIfPlaying(() => { S.inst = id; S.userPicked = true; regenerate(); }); }
 function commitBpm() {
   const v = parseInt($('#bpmIn').value, 10);
@@ -1786,7 +1819,8 @@ function wire() {
   });
   $('#tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (b) openDrawer(b.dataset.d); });
   $('#drawer').addEventListener('click', (e) => {
-    const t = e.target.closest('[data-t],[data-bars],[data-mood],[data-scale]'); if (!t) return;
+    const t = e.target.closest('[data-t],[data-bars],[data-mood],[data-scale],[data-bed],[data-kit]'); if (!t) return;
+    if (t.dataset.bed || t.dataset.kit) { if (t.dataset.bed) S.bedSound = t.dataset.bed; else S.kit = t.dataset.kit; renderDrawer(drawerOpen); if (IN_PLUGIN) pushRiff(true); else restartIfPlaying(() => {}); return; }
     if (t.dataset.t) { S[t.dataset.t] = !S[t.dataset.t]; if (t.dataset.t === 'follow' || t.dataset.t === 'expr') regenerate(); else { renderDrawer(drawerOpen); pushRiff(true); } return; }
     if (t.dataset.bars) { S.bars = +t.dataset.bars; if (playing) stop(); if (S.clip) applyClip(S.clip); }
     if (t.dataset.mood) S.mood = t.dataset.mood; if (t.dataset.scale) S.scale = t.dataset.scale;

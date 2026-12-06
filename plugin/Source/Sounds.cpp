@@ -515,6 +515,13 @@ bool drumFor (const juce::String& name, Drum& out)
     return false;
 }
 
+Kit kitFor (const juce::String& name)
+{
+    if (name == "warm") return Kit::warm;
+    if (name == "electronic") return Kit::electronic;
+    return Kit::punchy;
+}
+
 void DrumEngine::prepare (double sampleRate) { sr = (float) sampleRate; reset(); }
 
 void DrumEngine::trigger (Drum d, float velocity, int offset)
@@ -553,15 +560,34 @@ float DrumEngine::tick (Hit& h)
     {
         case Drum::kick:
         {
-            const float f = 48.0f + 110.0f * std::exp (-t / 0.035f);
+            if (kit == Kit::electronic)   // long 808 boom with a slow pitch drop
+            {
+                const float f = 46.0f + 80.0f * std::exp (-t / 0.06f);
+                h.ph += f / sr; if (h.ph >= 1) h.ph -= 1;
+                s = std::sin (juce::MathConstants<float>::twoPi * h.ph) * env (0.6f) * 1.1f + noise() * env (0.002f) * 0.2f;
+                s = std::tanh (s * 1.6f); len = 1.6f; break;
+            }
+            const bool punchy = kit == Kit::punchy;   // a faster, deeper sweep, more click and more drive
+            const float f = (punchy ? 50.0f : 48.0f) + (punchy ? 150.0f : 110.0f) * std::exp (-t / (punchy ? 0.028f : 0.035f));
             h.ph += f / sr; if (h.ph >= 1) h.ph -= 1;
-            s = std::sin (juce::MathConstants<float>::twoPi * h.ph) * env (0.32f) * 1.1f + noise() * env (0.003f) * 0.25f;
-            s = std::tanh (s * 1.3f); len = 0.9f; break;
+            s = std::sin (juce::MathConstants<float>::twoPi * h.ph) * env (punchy ? 0.3f : 0.32f) * 1.1f
+              + noise() * env (punchy ? 0.004f : 0.003f) * (punchy ? 0.45f : 0.25f);
+            s = std::tanh (s * (punchy ? 1.9f : 1.3f)); len = 0.9f; break;
         }
         case Drum::snare:
         {
-            h.ph += 185.0f / sr; if (h.ph >= 1) h.ph -= 1;
-            s = std::sin (juce::MathConstants<float>::twoPi * h.ph) * env (0.06f) * 0.5f + hp (noise(), 0.9f) * env (0.15f) * 0.55f;
+            if (kit == Kit::electronic)   // two tuned bodies and a bright hiss, like an 808 snare
+            {
+                h.ph += 180.0f / sr; if (h.ph >= 1) h.ph -= 1;
+                const float body = std::sin (juce::MathConstants<float>::twoPi * h.ph) + 0.6f * std::sin (juce::MathConstants<float>::twoPi * h.ph * 1.83f);
+                s = body * env (0.07f) * 0.4f + hp (noise(), 0.75f) * env (0.18f) * 0.6f;
+                len = 0.8f; break;
+            }
+            const bool punchy = kit == Kit::punchy;
+            h.ph += (punchy ? 200.0f : 185.0f) / sr; if (h.ph >= 1) h.ph -= 1;
+            s = std::sin (juce::MathConstants<float>::twoPi * h.ph) * env (punchy ? 0.07f : 0.06f) * (punchy ? 0.65f : 0.5f)
+              + hp (noise(), punchy ? 0.85f : 0.9f) * env (punchy ? 0.13f : 0.15f) * (punchy ? 0.75f : 0.55f);
+            if (punchy) s = std::tanh (s * 1.4f);
             len = 0.7f; break;
         }
         case Drum::stick:
@@ -573,9 +599,9 @@ float DrumEngine::tick (Hit& h)
             const float burst = t < 0.03f ? std::exp (-std::fmod (t, 0.01f) / 0.003f) : std::exp (-(t - 0.03f) / 0.14f);
             s = bp (noise(), 1150, 1.4f) * burst * 1.6f; len = 0.8f; break;
         }
-        case Drum::hhClosed: s = hp (metallic (330) + noise() * 0.5f, 0.6f) * env (0.045f) * 0.7f; len = 0.4f; break;
-        case Drum::hhShort:  s = hp (metallic (330) + noise() * 0.5f, 0.6f) * env (0.022f) * 0.7f; len = 0.25f; break;
-        case Drum::hhOpen:   s = hp (metallic (330) + noise() * 0.5f, 0.6f) * env (0.28f) * 0.55f; len = 1.6f; break;
+        case Drum::hhClosed: s = hp (metallic (hatHz()) + noise() * 0.5f, 0.6f) * env (kit == Kit::electronic ? 0.035f : 0.045f) * 0.7f; len = 0.4f; break;
+        case Drum::hhShort:  s = hp (metallic (hatHz()) + noise() * 0.5f, 0.6f) * env (0.022f) * 0.7f; len = 0.25f; break;
+        case Drum::hhOpen:   s = hp (metallic (hatHz()) + noise() * 0.5f, 0.6f) * env (kit == Kit::electronic ? 0.35f : 0.28f) * 0.55f; len = 1.6f; break;
         case Drum::ride:     s = bp (metallic (410) + noise() * 0.3f, 4800, 1.2f) * env (0.8f) * 0.5f
                                  + std::sin (juce::MathConstants<float>::twoPi * 3150.0f * t) * env (0.4f) * 0.06f; len = 3.5f; break;
         case Drum::cabasa:
@@ -606,7 +632,9 @@ void DrumEngine::render (juce::AudioBuffer<float>& out, int n)
     for (auto& h : hits)
     {
         if (! h.on) continue;
-        const float gl = 0.3f * std::sqrt (1.0f - h.pan), gr = 0.3f * std::sqrt (1.0f + h.pan);
+        // the kits sit at about the same loudness; the default is clearly louder than the old soft kit (0.3)
+        const float base = (kit == Kit::warm ? 0.42f : kit == Kit::punchy ? 0.5f : 0.46f) * level;
+        const float gl = base * std::sqrt (1.0f - h.pan), gr = base * std::sqrt (1.0f + h.pan);
         for (int i = 0; i < n && h.on; ++i)
         {
             if (h.wait > 0) { --h.wait; continue; }

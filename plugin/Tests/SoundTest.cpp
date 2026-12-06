@@ -88,10 +88,12 @@ int main (int argc, char** argv)
         { "organic", { { "kick", { 0, 4, 8, 12 } }, { "clap", { 4, 12 } }, { "hhopen", { 2, 6, 10, 14 } }, { "conga-l", { 3, 7, 11 } }, { "tambourine", { 1, 5, 9, 13 } } } } };
     const int barLen = (int) (4 * 60 / bpm * sr), total = barLen * 4;
     std::cout << std::endl << "groove / pad        peak dB   rms dB" << std::endl;
+    for (const auto kitName : { "warm", "punchy", "electronic" })   // every kit should sit at about the same loudness
     for (auto& [genre, kit] : grooves)
     {
         ml::DrumEngine drums;
         drums.prepare (sr);
+        drums.setKit (ml::kitFor (kitName));
         juce::AudioBuffer<float> out (2, total);
         out.clear();
         for (int pos = 0; pos < total; pos += block)
@@ -109,12 +111,12 @@ int main (int argc, char** argv)
             juce::AudioBuffer<float> view (out.getArrayOfWritePointers(), 2, pos, n);
             drums.render (view, n);
         }
-        report (out, "groove-" + genre);
+        report (out, juce::String (kitName).substring (0, 4) + "-" + genre);
     }
     {
         ml::PreviewEngine pad;
         pad.prepare (sr, block);
-        pad.setLevel (0.33f, false);
+        pad.setLevel (0.22f, false);   // as the plugin plays it under the part
         pad.setModel (ml::Model::pad);
         const std::vector<std::vector<int>> chords = { { 55, 57, 59, 60 }, { 52, 53, 57, 60 }, { 52, 55, 59, 60 }, { 52, 55, 59, 62 } };
         juce::AudioBuffer<float> out (2, total);

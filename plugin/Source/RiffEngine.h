@@ -39,7 +39,8 @@ struct Riff
     // the preview's backing: a soft pad on the chords and a light genre groove (heard here only, never sent as MIDI)
     std::map<juce::String, std::vector<std::vector<int>>> bed;   // pad voicing per section, per bar
     std::vector<std::pair<juce::String, std::vector<double>>> beat; // drum name and its 16th steps in a bar
-    juce::String bedInst = "pad";
+    juce::String bedInst = "pad", kit = "punchy";
+    float mixLead = 1, mixChords = 1, mixBeat = 1;   // the mixer's volumes (1 = default level)
     bool chordsOn = false, beatOn = false;
 
     const std::vector<Note>* notesFor (const juce::String& s) const;

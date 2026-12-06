@@ -35,7 +35,7 @@ void MoonlickProcessor::prepareToPlay (double sr, int maxBlock)
     preview.prepare (sr, blockSize);
     preview.setLevel (0.63f, true);     // headroom for the pad and the groove underneath
     bedSound.prepare (sr, blockSize);
-    bedSound.setLevel (0.33f, false);   // a soft bed under the part
+    bedSound.setLevel (0.22f, false);   // a soft bed under the part
     drums.prepare (sr);
     bedHeld.clear(); bedKey = {};
     active.clear(); wasRunning = false; lastPpqEnd = -1.0;
@@ -176,11 +176,16 @@ void MoonlickProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
 
     // 3) hear it: your own instrument if one is loaded, else Moonlick's sound (if it is on); then send it on
     const bool own = hostedOn.load();
-    if (own || hostWasOn) renderHosted (buffer, out, n);
+    // the mixer: instrument, chords and beat volumes; the pad sits low under the part, the groove is felt
+    if (own || hostWasOn) renderHosted (buffer, out, n, riff.mixLead);
+    preview.setLevel (0.63f * riff.mixLead, true);
     if (! own && riff.preview) preview.render (buffer, out, n, bpm);
     else preview.allNotesOff();
     bedSound.setModel (ml::modelFor (riff.bedInst));
+    bedSound.setLevel (0.22f * riff.mixChords, false);
     bedSound.render (buffer, bedMidi, n, bpm);
+    drums.setKit (ml::kitFor (riff.kit));
+    drums.setLevel (riff.mixBeat);
     drums.render (buffer, n);
     // a ceiling, so the part, the pad and the groove together never clip; transparent below -1 dB
     for (int c = 0; c < buffer.getNumChannels(); ++c)
@@ -275,7 +280,7 @@ void MoonlickProcessor::emitBacking (const ml::Riff& riff, double ppqStart, doub
     }
 }
 
-void MoonlickProcessor::renderHosted (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& notes, int n)
+void MoonlickProcessor::renderHosted (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& notes, int n, float gain)
 {
     const juce::ScopedTryLock l (hostLock);
     if (! l.isLocked() || hosted == nullptr) return;
@@ -300,7 +305,7 @@ void MoonlickProcessor::renderHosted (juce::AudioBuffer<float>& buffer, juce::Mi
         const int outs = juce::jmin (2, hosted->getTotalNumOutputChannels());
         if (on && outs > 0)
             for (int c = 0; c < buffer.getNumChannels(); ++c)
-                buffer.addFrom (c, done, chunk, juce::jmin (c, outs - 1), 0, len);
+                buffer.addFrom (c, done, chunk, juce::jmin (c, outs - 1), 0, len, gain);
         done += len;
     }
 }

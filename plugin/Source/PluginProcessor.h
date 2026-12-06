@@ -57,7 +57,7 @@ private:
         if (wantedOwn.isNotEmpty() && (wantedOwn != hostedId || ! hostedOn.load()) && ! catalog->isScanning()) triggerAsyncUpdate();
     }
     void cacheOwnState();                // its settings, for hosts that save from another thread
-    void renderHosted (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& notes, int n);
+    void renderHosted (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& notes, int n, float gain);
     void allNotesOff (juce::MidiBuffer& out, int offset);
     void emitNotes (const ml::Riff& riff, double ppqStart, double ppqEnd, double ppqPerSample, int numSamples, juce::MidiBuffer& out);
 

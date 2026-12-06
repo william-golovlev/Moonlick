@@ -52,6 +52,9 @@ private:
 // shakers, tambourine and congas.
 enum class Drum : int { kick, snare, stick, clap, hhClosed, hhShort, hhOpen, ride, cabasa, tambourine, congaMid, congaLow, count };
 bool drumFor (const juce::String& name, Drum& out);   // the UI's drum names (kick, stick-m, hhclosed, ...)
+// Three kits from the same drums: warm and soft, punchy (the default), and electronic (808-style boom and snap).
+enum class Kit : int { warm, punchy, electronic };
+Kit kitFor (const juce::String& name);
 
 class DrumEngine
 {
@@ -60,6 +63,8 @@ public:
     void trigger (Drum d, float velocity, int sampleOffset);   // offset into the next render
     void render (juce::AudioBuffer<float>& out, int numSamples);
     void reset() { for (auto& h : hits) h.on = false; }
+    void setKit (Kit k) { kit = k; }
+    void setLevel (float gain) { level = gain; }   // the mixer's beat volume (1 = default)
 
 private:
     struct Hit
@@ -68,9 +73,11 @@ private:
         float ph = 0, lp = 0, bpLow = 0, bpBand = 0, hp1 = 0, hpIn = 0; float metal[6] {};
     };
     float tick (Hit& h);
+    float hatHz() const { return kit == Kit::electronic ? 400.0f : kit == Kit::punchy ? 350.0f : 330.0f; }
     float noise() { seed = seed * 1664525u + 1013904223u; return (float) (int32_t) seed * (1.0f / 2147483648.0f); }
     std::array<Hit, 24> hits {};
-    float sr = 48000;
+    float sr = 48000, level = 1;
+    Kit kit = Kit::punchy;
     uint32_t seed = 12345;
 };
 }
