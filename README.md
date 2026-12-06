@@ -2,7 +2,7 @@
 
 **Free MIDI idea generator for chill electronic and lounge music. VST3 for Windows and macOS, plus AU for Logic and GarageBand.**
 
-![Moonlick: genre cards, instrument, piano roll and the Generate button](docs/screenshot.png)
+![Moonlick v0.2.0 with Psychill selected: genre cards, instrument, piano roll and the Generate button](docs/screenshot.png)
 
 Pick a genre and an instrument, press **Generate**, and Moonlick writes a melody, riff or chord part that fits. Drag the loop or a full song onto a track and play it with your own instruments.
 
