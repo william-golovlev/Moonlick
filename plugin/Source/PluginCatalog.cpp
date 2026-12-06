@@ -1,5 +1,58 @@
 #include "PluginCatalog.h"
 
+namespace
+{
+// MoonlickScanner ships inside the plugin (next to it, or in the bundle's Resources folder).
+juce::File findScannerHelper()
+{
+   #if JUCE_WINDOWS
+    const juce::String name ("MoonlickScanner.exe");
+   #else
+    const juce::String name ("MoonlickScanner");
+   #endif
+    const auto me = juce::File::getSpecialLocation (juce::File::currentExecutableFile);   // the plugin binary itself
+    for (auto f : { me.getParentDirectory().getChildFile (name),
+                    me.getParentDirectory().getParentDirectory().getChildFile ("Resources").getChildFile (name) })
+        if (f.existsAsFile()) return f;
+    return {};
+}
+
+// Looks inside each plugin file in a separate process. Plugins that crash, hang or leave threads and windows
+// behind when they are unloaded can then never take the DAW down; such a plugin is skipped from then on.
+struct OutOfProcessScanner : juce::KnownPluginList::CustomScanner
+{
+    OutOfProcessScanner (juce::File helperExe, juce::File work) : helper (std::move (helperExe)), folder (std::move (work)) {}
+
+    bool findPluginTypesFor (juce::AudioPluginFormat& format, juce::OwnedArray<juce::PluginDescription>& result,
+                             const juce::String& file) override
+    {
+        const auto out = folder.getNonexistentChildFile ("scan-result", ".xml");
+        juce::ChildProcess child;
+        if (! child.start (juce::StringArray { helper.getFullPathName(), format.getName(), file, out.getFullPathName() }, 0))
+            return true;   // the helper won't start: leave this file out of the list rather than risk the DAW
+        const auto deadline = juce::Time::getMillisecondCounter() + 60000;   // first-run licence checks can be slow
+        while (child.isRunning())
+        {
+            if (shouldExit()) { child.kill(); out.deleteFile(); return true; }
+            if (juce::Time::getMillisecondCounter() > deadline) { child.kill(); out.deleteFile(); return false; }   // hung
+            juce::Thread::sleep (15);
+        }
+        const auto code = child.getExitCode();
+        auto xml = juce::parseXML (out);
+        out.deleteFile();
+        if (code != 0 || xml == nullptr) return false;   // it crashed: skip it from now on
+        for (auto* e : xml->getChildIterator())
+        {
+            juce::PluginDescription d;
+            if (d.loadFromXml (*e)) result.add (new juce::PluginDescription (d));
+        }
+        return true;
+    }
+
+    juce::File helper, folder;
+};
+}
+
 PluginCatalog::PluginCatalog() : juce::Thread ("Moonlick plugin scan")
 {
     formatManager.addFormat (std::make_unique<juce::VST3PluginFormat>());
@@ -14,6 +67,9 @@ PluginCatalog::PluginCatalog() : juce::Thread ("Moonlick plugin scan")
     folder.createDirectory();
     cacheFile = folder.getChildFile ("plugins.xml");
     pedalFile = folder.getChildFile ("scanning.txt");   // names the plugin being scanned, in case it crashes us
+
+    if (auto helper = findScannerHelper(); helper.existsAsFile())
+        known.setCustomScanner (std::make_unique<OutOfProcessScanner> (helper, folder));
 
     if (auto xml = juce::parseXML (cacheFile))
     {

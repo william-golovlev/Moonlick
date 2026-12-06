@@ -1,8 +1,36 @@
 // A tiny VST3 instrument used only by the host test: it stands in for "one of your own instruments",
 // so the test can check that Moonlick finds it, loads it, plays the part through it and saves its settings.
 // It plays a sine for every held note and keeps a short text as its state.
+#if defined (_WIN32)
+ #define NOMINMAX
+ #define WIN32_LEAN_AND_MEAN
+ #include <windows.h>
+#else
+ #include <dlfcn.h>
+#endif
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <cmath>
+#include <cstdlib>
+
+// A copy installed under a name containing "Crash" crashes the moment anything loads it, like a badly behaved
+// plugin. The host test uses it to check that such a plugin can't take Moonlick (or the DAW) down while scanning.
+static int crashMarker = 0;
+static const bool crashIfCopiedAsCrashy = []
+{
+    std::string path;
+   #if defined (_WIN32)
+    HMODULE m = nullptr;
+    wchar_t buf[2048] {};
+    if (GetModuleHandleExW (GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR) &crashMarker, &m))
+        GetModuleFileNameW (m, buf, 2047);
+    path = juce::String (buf).toStdString();
+   #else
+    Dl_info info {};
+    if (dladdr (&crashMarker, &info) && info.dli_fname != nullptr) path = info.dli_fname;
+   #endif
+    if (path.find ("Crash") != std::string::npos) std::abort();
+    return true;
+}();
 
 class TestSynth : public juce::AudioProcessor
 {

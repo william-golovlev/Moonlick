@@ -1,5 +1,5 @@
 # Builds the macOS version (VST3 + AU + standalone, Apple Silicon and Intel) on GitHub's free Mac runners,
-# checks it with Apple's auval and the Moonlick host test, and attaches the zip to the latest release.
+# checks it with Apple's auval and the Moonlick host test, and puts the zip on the release for its version (v<version>).
 name: macOS build
 
 on:
@@ -35,6 +35,8 @@ jobs:
           ART=build/Moonlick_artefacts/Release
           mkdir -p dist
           cp -R "$ART/VST3/Moonlick.vst3" "$ART/AU/Moonlick.component" "$ART/Standalone/Moonlick.app" dist/
+          # the plugin scanner helper inside each bundle is signed first, then the bundle around it
+          for h in dist/*/Contents/Resources/MoonlickScanner; do if [ -f "$h" ]; then codesign --force --sign - "$h"; fi; done
           for b in dist/*; do codesign --force --deep --sign - "$b"; done
           lipo -info dist/Moonlick.vst3/Contents/MacOS/Moonlick
 
@@ -64,17 +66,10 @@ jobs:
           name: Moonlick-mac
           path: Moonlick-mac.zip
 
-      - name: Attach to the latest release
+      - name: Publish to this version's release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
-          if [ -n "$TAG" ]; then
-            VER=$(grep -o 'project(Moonlick VERSION [0-9.]*' plugin/CMakeLists.txt | awk '{print $NF}')
-            [ -n "$VER" ] || { echo 'could not read the version'; exit 1; }
-            cp Moonlick-mac.zip "Moonlick-v$VER-mac.zip"
-            gh release delete-asset "$TAG" Moonlick-v3.22-mac.zip -y 2>/dev/null || true   # misnamed by an earlier run
-            gh release upload "$TAG" "Moonlick-v$VER-mac.zip" --clobber
-          else
-            echo "No release yet, skipping upload"
-          fi
+          VER=$(grep -o 'project(Moonlick VERSION [0-9.]*' plugin/CMakeLists.txt | awk '{print $NF}')
+          cp Moonlick-mac.zip "Moonlick-v$VER-mac.zip"
+          bash .github/scripts/publish-release.sh "Moonlick-v$VER-mac.zip"

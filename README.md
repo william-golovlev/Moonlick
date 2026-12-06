@@ -34,6 +34,8 @@ The built-in sounds are quick sketches so you can hear the idea. For the real so
 
 No DAW? Run **`Moonlick.exe`** for the standalone app.
 
+> **"Windows protected your PC" / "Unknown publisher"?** Moonlick is free and isn't signed with a paid code-signing certificate, so Windows warns the first time. Click **More info › Run anyway**. To skip the warnings, right-click the downloaded zip › **Properties** › tick **Unblock** › OK, then unzip it.
+
 **Needs:** Windows 10 or 11 (64-bit), a VST3 host, and the Microsoft Edge WebView2 Runtime. WebView2 comes with Windows 11 and most up-to-date Windows 10 PCs. If the window stays blank, [install WebView2](https://developer.microsoft.com/microsoft-edge/webview2/).
 
 ### macOS

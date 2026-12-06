@@ -63,7 +63,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .instrument { position: absolute; left: 38px; top: 190px; display: flex; align-items: center; gap: 2px; z-index: 25; }
 .arrow { width: 34px; height: 54px; font-size: 32px; font-family: var(--serif); opacity: .35; }
 .arrow:hover { opacity: 1; }
-.inst-name { font-family: var(--serif); font-style: var(--dit); font-weight: var(--dw); font-variation-settings: 'SOFT' var(--soft), 'WONK' var(--wonk); font-size: 64px; line-height: 1; letter-spacing: -.035em; display: flex; align-items: baseline; gap: 12px; padding: 0 6px; white-space: nowrap; }
+.inst-name { font-family: var(--serif); font-style: normal; font-weight: var(--dw); font-variation-settings: 'SOFT' var(--soft), 'WONK' var(--wonk); font-size: 64px; line-height: 1; letter-spacing: -.035em; display: flex; align-items: baseline; gap: 12px; padding: 0 6px; white-space: nowrap; }
 .inst-name .car { font-style: normal; font-size: 18px; opacity: .4; transform: translateY(-8px); }
 .inst-name:hover .car { opacity: 1; }
 .own { display: inline-flex; align-items: baseline; gap: 7px; font-size: 12.5px; font-weight: 500; padding: 4px 12px; border: 1px dashed rgba(30, 26, 22, .4); border-radius: 999px; white-space: nowrap; opacity: 1; }
@@ -108,7 +108,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .inst-menu .lbl { margin-bottom: 6px; }
 .inst-menu button { font-family: var(--serif); font-size: 21px; text-align: left; opacity: .55; white-space: nowrap; }
 .inst-menu button:hover { opacity: 1; }
-.inst-menu button.sel { opacity: 1; font-style: italic; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.inst-menu button.sel { opacity: 1; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .inst-menu button sup { font: 9px var(--mono); letter-spacing: .08em; color: var(--accent); margin-left: 4px; font-style: normal; }
 .inst-menu button.rare { opacity: .24; }
 .inst-menu button.rare:hover { opacity: .75; }
@@ -406,9 +406,9 @@ const INST = Object.fromEntries(INSTRUMENTS.map((i) => [i.id, i]));
 const GENRE_INSTR = {
   balearic:  { def: 'nylon',   rare: ['acid', 'stab', 'sitar'] },
   downtempo: { def: 'rhodes',  rare: ['acid', 'stab'] },
-  psychill:  { def: 'pluck',   rare: ['sax', 'trumpet', 'bass', 'wurli', 'stab', 'vibes'] },
+  psychill:  { def: 'acid',    rare: ['sax', 'trumpet', 'bass', 'wurli', 'stab', 'vibes'] },
   lounge:    { def: 'sax',     rare: ['acid', 'sawlead', 'pluck', 'stab', 'sitar', 'handpan', 'kalimba', 'panflute', 'arp'] },
-  organic:   { def: 'kalimba', rare: ['bass', 'trumpet', 'sax', 'wurli', 'harp', 'vibes'] },
+  organic:   { def: 'piano',   rare: ['bass', 'trumpet', 'sax', 'wurli', 'harp', 'vibes'] },
 };
 const suits = (id, g = S.genre) => !GENRE_INSTR[g].rare.includes(id);
 // More than a colour change: the display type and the Generate icon change with the genre too.

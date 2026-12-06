@@ -59,6 +59,28 @@ target_link_libraries(Moonlick
     PRIVATE MoonlickUI juce::juce_audio_utils juce::juce_gui_extra
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 
+# MoonlickScanner looks inside each of your plugins in its own process while Moonlick builds its list, so a
+# plugin that crashes can't take the DAW down. It ships inside each Moonlick bundle (next to the standalone app).
+juce_add_console_app(MoonlickScanner PRODUCT_NAME "MoonlickScanner")
+target_sources(MoonlickScanner PRIVATE Source/ScannerMain.cpp)
+target_compile_definitions(MoonlickScanner PRIVATE JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+target_link_libraries(MoonlickScanner PRIVATE juce::juce_audio_processors
+    PUBLIC juce::juce_recommended_config_flags)
+foreach(fmt VST3 AU Standalone)
+    if(TARGET Moonlick_${fmt})
+        add_dependencies(Moonlick_${fmt} MoonlickScanner)
+        if(fmt STREQUAL "Standalone" AND WIN32)
+            set(dest "$<TARGET_FILE_DIR:Moonlick_${fmt}>")
+        else()
+            set(dest "$<TARGET_FILE_DIR:Moonlick_${fmt}>/../Resources")
+        endif()
+        add_custom_command(TARGET Moonlick_${fmt} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${dest}"
+            COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:MoonlickScanner>" "${dest}/"
+            VERBATIM)
+    endif()
+endforeach()
+
 # A tiny host that loads the built VST3 and checks its MIDI behaviour.
 juce_add_console_app(MoonlickHostTest PRODUCT_NAME "MoonlickHostTest")
 target_sources(MoonlickHostTest PRIVATE Tests/HostTest.cpp)

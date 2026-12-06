@@ -46,7 +46,17 @@ int main (int argc, char** argv)
             setenv (k, v.toRawUTF8(), 1);
            #endif
         };
-        setEnv ("MOONLICK_VST3_PATH", testSynth.getParentDirectory().getFullPathName());
+        // the folder Moonlick scans: the test instrument, and a copy of it that crashes whenever it is loaded
+        // (without the moduleinfo.json that would let a scan skip loading it), like a badly behaved plugin
+        const auto plugins = testData.getChildFile ("plugins");
+        plugins.createDirectory();
+        testSynth.copyDirectoryTo (plugins.getChildFile (testSynth.getFileName()));
+        const auto crashy = plugins.getChildFile ("ML Crash Test.vst3");
+        testSynth.copyDirectoryTo (crashy);
+        crashy.getChildFile ("Contents/Resources/moduleinfo.json").deleteFile();
+        for (auto& f : crashy.findChildFiles (juce::File::findFiles, true, testSynth.getFileName()))   // Windows names the binary after the bundle
+            f.moveFileTo (f.getSiblingFile (crashy.getFileName()));
+        setEnv ("MOONLICK_VST3_PATH", plugins.getFullPathName());
         setEnv ("MOONLICK_DATA_DIR", testData.getFullPathName());
     }
 
@@ -212,7 +222,7 @@ int main (int argc, char** argv)
     {
         std::cout << "\nYour own instrument (a test VST3 standing in for it)" << std::endl;
         juce::OwnedArray<juce::PluginDescription> synthTypes;
-        vst3.findAllTypesForFile (synthTypes, testSynth.getFullPathName());
+        vst3.findAllTypesForFile (synthTypes, testData.getChildFile ("plugins").getChildFile (testSynth.getFileName()).getFullPathName());
         check (! synthTypes.isEmpty(), "the test instrument loads on its own");
         if (! synthTypes.isEmpty())
         {
@@ -278,6 +288,9 @@ int main (int argc, char** argv)
             check (loadedPeak > 0.01, "Moonlick finds your instrument, loads it and plays the part through it (peak " + juce::String (loadedPeak, 2) + ")");
             check (notesOut > 0, "the part still goes out as MIDI too (" + juce::String (notesOut) + " notes)");
             check (testData.getChildFile ("plugins.xml").existsAsFile(), "the list of your instruments is saved for next time");
+            const auto listXml = testData.getChildFile ("plugins.xml").loadFileAsString();
+            check (listXml.contains ("ML Crash Test") && listXml.contains ("BLACKLISTED"),
+                   "a plugin that crashes while it is scanned is skipped, and Moonlick (your DAW) keeps running");
 
             juce::MemoryBlock saved; p->getStateInformation (saved);
             const auto savedTree = unwrap (saved, nullptr);
