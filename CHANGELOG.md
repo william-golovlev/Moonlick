@@ -7,6 +7,7 @@
 - **Beat** and **Chords** now play in the plugin too: a light groove for each genre (synthesised kick, snare, side stick, clap, hats, ride, shaker, tambourine and congas) and a soft pad on the chords. The pad follows the chord coming in from Scaler when there is one. Both are only heard in Moonlick and are never sent out as MIDI; switch them off under **Preview sound**.
 - Your plugins are looked at in a separate helper program (`MoonlickScanner`, inside the plugin) while Moonlick builds the list, so a plugin that crashes while being scanned can no longer close your DAW; it's skipped instead.
 - Organic House now starts on Grand Piano and Psychill on Acid Line. The instrument name is no longer italic.
+- The standalone app has its own Moonlick icon (a crescent moon) instead of the default one.
 - Each version now gets its own release with only its own downloads.
 - The moving background now changes with the genre. Psychill had no picture, which stopped the animation for every genre after you picked it.
 

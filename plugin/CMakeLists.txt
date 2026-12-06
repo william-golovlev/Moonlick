@@ -22,6 +22,7 @@ juce_add_plugin(Moonlick
     PLUGIN_MANUFACTURER_CODE Mnlk
     PLUGIN_CODE Mlk1
     PRODUCT_NAME "Moonlick"
+    ICON_BIG Resources/icon.png   # app/taskbar icon (Windows .ico and Mac .icns are made from it)
     FORMATS ${MOONLICK_FORMATS}
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
