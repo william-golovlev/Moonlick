@@ -3,6 +3,8 @@
 // never echoes the input, closes every note when the transport stops, and survives a state round trip.
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <set>
+#include <cstdlib>
+#include <cmath>
 
 struct TestPlayHead : juce::AudioPlayHead
 {
@@ -27,7 +29,26 @@ static void check (bool ok, const juce::String& what)
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI init;
-    if (argc < 2) { std::cout << "usage: MoonlickHostTest <path to Moonlick.vst3>" << std::endl; return 2; }
+    if (argc < 2) { std::cout << "usage: MoonlickHostTest <path to Moonlick.vst3> [path to a test instrument .vst3]" << std::endl; return 2; }
+
+    // With a test instrument, Moonlick looks for plugins only in its folder and keeps its plugin list in a
+    // temporary folder, so the test never touches your own plugins or your saved list.
+    const juce::File testSynth = argc > 2 ? juce::File (juce::String (argv[2])) : juce::File();
+    const auto testData = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("MoonlickHostTestData");
+    if (testSynth.exists())
+    {
+        testData.deleteRecursively();
+        auto setEnv = [] (const char* k, const juce::String& v)
+        {
+           #if JUCE_WINDOWS
+            _putenv_s (k, v.toRawUTF8());   // also sets it for the whole process, where the plugin reads it
+           #else
+            setenv (k, v.toRawUTF8(), 1);
+           #endif
+        };
+        setEnv ("MOONLICK_VST3_PATH", testSynth.getParentDirectory().getFullPathName());
+        setEnv ("MOONLICK_DATA_DIR", testData.getFullPathName());
+    }
 
     juce::VST3PluginFormat vst3;
     juce::OwnedArray<juce::PluginDescription> types;
@@ -84,6 +105,7 @@ int main (int argc, char** argv)
     const auto free8 = onsIn (0, 32);
     check (free8.size() >= 8, "plays its riff in time with the host (" + juce::String ((int) free8.size()) + " notes in 8 bars)");
     check (peak > 0.001, "preview synth makes sound");
+    check (peak < 1.0, "the part, the pad and the groove together don't clip (peak " + juce::String (peak, 2) + ")");
 
     std::cout << "\nScaler holds A minor, then E major (outside the key)" << std::endl;
     const double a0 = ph.ppq;
@@ -133,6 +155,149 @@ int main (int argc, char** argv)
     juce::MemoryBlock state2;
     second->getStateInformation (state2);
     check (state.getSize() > 100 && state == state2, "state round trip (" + juce::String ((int) state.getSize()) + " bytes)");
+
+    std::cout << "\nBeat and chords, with Moonlick's own instrument sound off" << std::endl;
+    // A copy of the project with the lead's preview sound off, with or without the pad and the groove.
+    auto runBacking = [&] (bool backing, std::vector<int>& pitches)
+    {
+        // the host keeps Moonlick's own state, base64, inside its VST3 state XML; JUCE's wrapper adds a tail after it
+        auto xml = juce::AudioProcessor::getXmlFromBinary (state.getData(), (int) state.getSize());
+        auto* comp = xml != nullptr ? xml->getChildByName ("IComponent") : nullptr;
+        if (comp == nullptr) return -1.0;
+        juce::MemoryBlock raw;
+        raw.fromBase64Encoding (comp->getAllSubText());
+        juce::MemoryInputStream in (raw, false);
+        auto tree = juce::ValueTree::readFromStream (in);
+        const auto used = (size_t) in.getPosition();
+        auto riff = juce::JSON::parse (tree.getProperty ("riff").toString());
+        if (auto* o = riff.getDynamicObject())
+        {
+            o->setProperty ("preview", false);
+            if (! backing) { o->setProperty ("bed", juce::var()); o->setProperty ("beat", juce::var()); }
+        }
+        tree.setProperty ("riff", juce::JSON::toString (riff, true), nullptr);
+        juce::MemoryBlock rebuilt;
+        { juce::MemoryOutputStream os (rebuilt, false); tree.writeToStream (os); os.write (static_cast<const char*> (raw.getData()) + used, raw.getSize() - used); }
+        comp->deleteAllTextElements();
+        comp->addTextElement (rebuilt.toBase64Encoding());
+        juce::MemoryBlock mb;
+        juce::AudioProcessor::copyXmlToBinary (*xml, mb);
+        auto p = fm.createPluginInstance (*types[0], sr, bs, err);
+        TestPlayHead h; h.bpm = 108;
+        p->setPlayHead (&h); p->enableAllBuses(); p->prepareToPlay (sr, bs);
+        p->setStateInformation (mb.getData(), (int) mb.getSize());
+        double pk = 0; const double per = bs / sr * h.bpm / 60.0;
+        for (int b = 0; b < (int) (16.0 / per); ++b)
+        {
+            juce::MidiBuffer m;
+            p->processBlock (audio, m);
+            for (const auto e : m) if (e.getMessage().isNoteOn()) pitches.push_back (e.getMessage().getNoteNumber());
+            pk = std::max (pk, (double) audio.getMagnitude (0, bs));
+            for (int c = 0; c < audio.getNumChannels(); ++c)
+                for (int i = 0; i < bs; ++i)
+                    if (! std::isfinite (audio.getSample (c, i))) pk = 99;
+            h.ppq += per;
+        }
+        p->releaseResources();
+        return pk;
+    };
+    std::vector<int> withBacking, without;
+    const double pkOn = runBacking (true, withBacking), pkOff = runBacking (false, without);
+    check (pkOn > 0.02 && pkOn < 1.0, "the pad and the groove are heard (peak " + juce::String (pkOn, 2) + ")");
+    check (pkOff < 1.0e-4, "silent with the pad, the groove and the instrument sound all off (peak " + juce::String (pkOff, 5) + ")");
+    check (! withBacking.empty() && withBacking == without,
+           "the pad and the groove are never sent out as MIDI (" + juce::String ((int) withBacking.size()) + " notes either way)");
+
+    if (testSynth.exists())
+    {
+        std::cout << "\nYour own instrument (a test VST3 standing in for it)" << std::endl;
+        juce::OwnedArray<juce::PluginDescription> synthTypes;
+        vst3.findAllTypesForFile (synthTypes, testSynth.getFullPathName());
+        check (! synthTypes.isEmpty(), "the test instrument loads on its own");
+        if (! synthTypes.isEmpty())
+        {
+            const auto ownId = synthTypes[0]->createIdentifierString();
+            // Moonlick's own saved state, unwrapped from the host's VST3 state (and wrapped again)
+            auto unwrap = [] (const juce::MemoryBlock& st, juce::MemoryBlock* tail) -> juce::ValueTree
+            {
+                auto xml = juce::AudioProcessor::getXmlFromBinary (st.getData(), (int) st.getSize());
+                auto* comp = xml != nullptr ? xml->getChildByName ("IComponent") : nullptr;
+                if (comp == nullptr) return {};
+                juce::MemoryBlock raw; raw.fromBase64Encoding (comp->getAllSubText());
+                juce::MemoryInputStream in (raw, false);
+                auto tree = juce::ValueTree::readFromStream (in);
+                if (tail != nullptr) tail->replaceAll (static_cast<const char*> (raw.getData()) + in.getPosition(), raw.getSize() - (size_t) in.getPosition());
+                return tree;
+            };
+            auto wrap = [&] (const juce::MemoryBlock& like, const juce::ValueTree& tree, const juce::MemoryBlock& tail)
+            {
+                auto xml = juce::AudioProcessor::getXmlFromBinary (like.getData(), (int) like.getSize());
+                auto* comp = xml->getChildByName ("IComponent");
+                juce::MemoryBlock raw;
+                { juce::MemoryOutputStream os (raw, false); tree.writeToStream (os); os.write (tail.getData(), tail.getSize()); }
+                comp->deleteAllTextElements(); comp->addTextElement (raw.toBase64Encoding());
+                juce::MemoryBlock out; juce::AudioProcessor::copyXmlToBinary (*xml, out); return out;
+            };
+            auto withOwn = [&] (const juce::String& own)
+            {
+                juce::MemoryBlock tail;
+                auto tree = unwrap (state, &tail);
+                auto riff = juce::JSON::parse (tree.getProperty ("riff").toString());
+                if (auto* o = riff.getDynamicObject())
+                {
+                    o->setProperty ("preview", false);       // only your instrument should be heard
+                    o->setProperty ("bed", juce::var()); o->setProperty ("beat", juce::var());
+                    o->setProperty ("own", own);
+                }
+                tree.setProperty ("riff", juce::JSON::toString (riff, true), nullptr);
+                return wrap (state, tree, tail);
+            };
+
+            auto p = fm.createPluginInstance (*types[0], sr, bs, err);
+            TestPlayHead h; h.bpm = 108;
+            p->setPlayHead (&h); p->enableAllBuses(); p->prepareToPlay (sr, bs);
+            const auto st = withOwn (ownId);
+            p->setStateInformation (st.getData(), (int) st.getSize());
+            const double per = bs / sr * h.bpm / 60.0;
+            auto play = [&] (int ms)   // let Moonlick's message thread work (scan, load) while the host plays
+            {
+                double pk = 0; std::vector<int> outNotes;
+                const auto until = juce::Time::getMillisecondCounter() + (juce::uint32) ms;
+                while (juce::Time::getMillisecondCounter() < until)
+                {
+                    juce::MessageManager::getInstance()->runDispatchLoopUntil (5);
+                    juce::MidiBuffer m;
+                    p->processBlock (audio, m);
+                    for (const auto e : m) if (e.getMessage().isNoteOn()) outNotes.push_back (e.getMessage().getNoteNumber());
+                    pk = std::max (pk, (double) audio.getMagnitude (0, bs));
+                    h.ppq += per;
+                }
+                return std::make_pair (pk, (int) outNotes.size());
+            };
+            const auto [loadedPeak, notesOut] = play (12000);
+            check (loadedPeak > 0.01, "Moonlick finds your instrument, loads it and plays the part through it (peak " + juce::String (loadedPeak, 2) + ")");
+            check (notesOut > 0, "the part still goes out as MIDI too (" + juce::String (notesOut) + " notes)");
+            check (testData.getChildFile ("plugins.xml").existsAsFile(), "the list of your instruments is saved for next time");
+
+            juce::MemoryBlock saved; p->getStateInformation (saved);
+            const auto savedTree = unwrap (saved, nullptr);
+            // the instrument's settings, as Moonlick keeps them: its VST3 state, which holds the test synth's text
+            juce::MemoryBlock ownState; ownState.fromBase64Encoding (savedTree.getProperty ("ownState").toString());
+            juce::MemoryBlock inner;
+            if (auto x = juce::AudioProcessor::getXmlFromBinary (ownState.getData(), (int) ownState.getSize()))
+                if (auto* c = x->getChildByName ("IComponent")) inner.fromBase64Encoding (c->getAllSubText());
+            check (savedTree.getProperty ("own").toString() == ownId && inner.toString().contains ("test-synth-settings-42"),
+                   "your instrument and its settings are saved with the project");
+
+            const auto off = withOwn ("");
+            p->setStateInformation (off.getData(), (int) off.getSize());
+            play (300);
+            const auto [offPeak, notesOff] = play (1500);
+            check (offPeak < 1.0e-4, "back to Moonlick's own sound: your instrument stops (peak " + juce::String (offPeak, 5) + ")");
+            p->releaseResources();
+        }
+        testData.deleteRecursively();
+    }
 
     plugin->releaseResources();
     std::cout << "\n" << (failures == 0 ? "ALL CHECKS PASSED" : juce::String (failures) + " CHECK(S) FAILED") << std::endl;

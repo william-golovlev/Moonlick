@@ -33,8 +33,9 @@ Moonlick does not run a neural network. It is a **generative music system**: han
 
 | Part | What | Licence |
 |---|---|---|
-| Plugin framework | [JUCE 9](https://juce.com): VST3 plus standalone, WebView UI, MIDI, preview synth | AGPLv3 or the commercial JUCE licence (check before selling) |
+| Plugin framework | [JUCE 9](https://juce.com): VST3 plus standalone, WebView UI, MIDI, preview synth, hosting your own VST3 instruments | AGPLv3 or the commercial JUCE licence (check before selling) |
 | Plugin UI | The HTML/JS design mockup, run inside Microsoft **WebView2** | WebView2 SDK: BSD-style |
+| Plugin preview sounds | Synthesised in C++ (`plugin/Source/Sounds.cpp`): Karplus-Strong plucked strings, modal struck bars, FM keys, filtered oscillators and breath noise for winds and synths. No samples. | Moonlick's own code |
 | Browser preview sounds (mockup only) | [smplr](https://github.com/danigb/smplr) with the MusyngKite soundfont, Splendid Grand Piano, Wurlitzer EP, vibraphone and LM-2 drums | MIT; check each sample set's licence before shipping it |
 | Compiler | MSVC 14.44 and Windows SDK 10.0.26100, unpacked locally with [portable-msvc](https://gist.github.com/mmozeiko/7f3162ec2988e81e56d5c4e22cde9977) | Visual Studio Build Tools licence |
 | Build | CMake 3.31, Ninja 1.12 | BSD / Apache-2.0 |

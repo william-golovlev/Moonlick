@@ -31,10 +31,16 @@ struct Riff
     std::map<juce::String, std::vector<Chord>> chords;     // the chord the riff was written over, per bar
     std::vector<juce::String> arrangement;
     juce::String sec = "main", role = "lead", mode = "loop";
+    juce::String inst = "nylon", own;                       // the UI instrument, and the plugin chosen to play it
     int key = 9;
     std::array<bool, 12> scale {};                          // relative to key
     double bpm = 100.0, swing = 0.0;
     bool preview = true;
+    // the preview's backing: a soft pad on the chords and a light genre groove (heard here only, never sent as MIDI)
+    std::map<juce::String, std::vector<std::vector<int>>> bed;   // pad voicing per section, per bar
+    std::vector<std::pair<juce::String, std::vector<double>>> beat; // drum name and its 16th steps in a bar
+    juce::String bedInst = "pad";
+    bool chordsOn = false, beatOn = false;
 
     const std::vector<Note>* notesFor (const juce::String& s) const;
     Chord chordAt (const juce::String& s, int bar) const;

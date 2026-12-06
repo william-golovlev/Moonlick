@@ -80,6 +80,15 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .own-menu .plist button.sel { opacity: 1; font-style: italic; text-decoration: underline 2px var(--accent); text-underline-offset: 5px; }
 .own-menu .plist small { font: 10.5px var(--mono); opacity: .55; margin-left: 8px; font-style: normal; }
 .own-menu .mock { font: 11px var(--mono); opacity: .5; }
+.own-menu .plist { max-height: 250px; overflow-y: auto; }
+.own-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.rescan { display: inline-flex; align-items: center; gap: 6px; font: 11px var(--mono); opacity: .6; padding: 3px 10px; border: 1px solid rgba(30, 26, 22, .25); border-radius: 999px; white-space: nowrap; }
+.rescan:hover { opacity: 1; }
+.rescan svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.rescan.spin svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.own .o-w { opacity: .45; padding: 0 2px; }
+.own .o-w:hover { opacity: 1; }
 .inst-sub { position: absolute; left: 46px; top: 260px; font-size: 13.5px; display: flex; gap: 14px; align-items: center; z-index: 25; }
 .inst-sub #instTag { opacity: .6; }
 
@@ -332,7 +341,7 @@ html.in-plugin .plugin { border-radius: 0; box-shadow: none; }
       <span class="lbl">Before you listen</span>
       <h2 id="noticeTitle">These sounds are only sketches.</h2>
       <p>The built-in instruments are a quick preview so you can hear the idea. They won’t sound like a real sax, guitar or synth, and they’re not meant to.</p>
-      <p>For the real sound, drag the MIDI onto a track with your own VST instrument, or route Moonlick’s MIDI to one if your DAW allows it.</p>
+      <p>For the real sound, pick one of your own instruments with <b>＋ Load plugin</b>, or drag the MIDI onto a track with your own VST instrument.</p>
       <p class="small">The notes, timing and expression are exactly the same either way.</p>
       <div class="row"><span class="once">shown once</span><button class="gotit" id="noticeOk"><svg viewBox="0 0 14 14"><path d="M3 1.5l9 5.5-9 5.5z"/></svg>Got it, play</button></div>
     </div>
@@ -1064,12 +1073,14 @@ function pushRiff(now) {
   if (!IN_PLUGIN) return;
   clearTimeout(riffTimer);
   const go = () => {
-    const sections = {}, chords = {};
+    const sections = {}, chords = {}, bed = {};
     for (const s of SECTIONS) {
       sections[s] = (S.song[s] || []).map((x) => [x.t, x.len, x.p, Math.round(x.v)]);
-      ctxPart = s; chords[s] = Array.from({ length: S.bars }, (_, b) => { const c = chord(b); return [c.root, ...c.pcs]; }); ctxPart = null;
+      ctxPart = s; chords[s] = Array.from({ length: S.bars }, (_, b) => { const c = chord(b); return [c.root, ...c.pcs]; });
+      bed[s] = Array.from({ length: S.bars }, (_, b) => voicing(b, 50, 66, 4)); ctxPart = null;   // the pad the preview plays
     }
-    bridge.send('riff', { bars: S.bars, sections, chords, arrangement: ARRANGEMENT, sec: S.sec, role: role(), mode: S.playMode, key: S.key, scale: SCALES[S.scale], bpm: bpm(), swing: swingAmt(), preview: S.previewOn });
+    bridge.send('riff', { bars: S.bars, sections, chords, arrangement: ARRANGEMENT, sec: S.sec, role: role(), mode: S.playMode, key: S.key, scale: SCALES[S.scale], bpm: bpm(), swing: swingAmt(), preview: S.previewOn, inst: S.inst, own: S.own[S.inst]?.id || '',
+      bed: S.chordsOn ? bed : null, bedInst: S.inst === 'pad' ? 'rhodes' : 'pad', beat: S.beatOn ? BEATS[S.genre] : null });
     const { history, sel, ...rest } = S; bridge.send('state', JSON.stringify(rest));
   };
   if (now) go(); else riffTimer = setTimeout(go, 80);
@@ -1253,7 +1264,6 @@ function renderPlay() {
   document.querySelectorAll('#modeSw button').forEach((b) => b.classList.toggle('sel', b.dataset.m === S.playMode));
 }
 // The first time anyone presses Play, explain that the preview sounds are sketches. Never again after that.
-const OWN_MOCK = ['Kontakt 7', 'Spitfire LABS', 'Vital', 'Surge XT', 'Pianoteq 8'];
 const NOTICE_KEY = 'moonlick.soundNotice';
 let pendingPlay = null;
 const noticeSeen = () => { try { return !!localStorage.getItem(NOTICE_KEY); } catch { return true; } };
@@ -1348,11 +1358,8 @@ function renderHeader() {
   const i = INST[S.inst], gi = GENRE_INSTR[S.genre], gn = G().name;
   $('#instName').textContent = i.name; $('#instTag').textContent = i.tag;
   const own = S.own[S.inst]; $('#ownBtn').classList.toggle('on', !!own);
-  $('#ownBtn').innerHTML = own ? `<span class="o-l">plugin</span><span>${own}</span><span class="o-x" data-x title="Back to the built-in sketch">✕</span>` : '＋ Load plugin';
-  $('#ownMenu').innerHTML = `<span class="lbl">Play the ${i.name.toLowerCase()} part with…</span>
-    <p>In the plugin this lists the VST3 instruments installed on your computer. Moonlick keeps writing the ${i.name.toLowerCase()} part; your instrument plays it.</p>
-    <div class="plist"><button data-own="" class="${own ? '' : 'sel'}">Built-in sketch<small>preview only</small></button>${OWN_MOCK.map((n) => `<button data-own="${n}" class="${own === n ? 'sel' : ''}">${n}<small>VST3</small></button>`).join('')}</div>
-    <span class="mock">mockup: the list is made up and you'll still hear the built-in sketch</span>`;
+  $('#ownBtn').innerHTML = own ? `<span class="o-l">plugin</span><span>${esc(own.name)}</span>${IN_PLUGIN ? '<span class="o-w" data-w title="Open its window">⧉</span>' : ''}<span class="o-x" data-x title="Back to Moonlick's own sound">✕</span>` : '＋ Load plugin';
+  renderOwnMenu();
   renderSrc();
   const fams = [...new Set(INSTRUMENTS.map((x) => x.fam))];
   const item = (x) => { const ok = suits(x.id); return `<button data-i="${x.id}" class="${x.id === S.inst ? 'sel' : ''} ${ok ? '' : 'rare'}"${ok ? '' : ` title="Rarely heard in ${gn}"`}>${x.name}${x.id === gi.def ? '<sup>PICK</sup>' : !ok ? '<sup class="r">RARE</sup>' : x.new ? '<sup>NEW</sup>' : ''}</button>`; };
@@ -1378,6 +1385,21 @@ function miniSvg(ns) {
   const n = S.bars * 16; if (!ns.length) return '<svg viewBox="0 0 100 18"></svg>';
   const ps = ns.map((x) => x.p), lo = Math.min(...ps), hi = Math.max(...ps) + 1;
   return `<svg viewBox="0 0 100 18" preserveAspectRatio="none">${ns.map((x) => `<rect x="${(x.t / n) * 100}" y="${16 - ((x.p - lo) / (hi - lo)) * 15}" width="${Math.max(.6, (x.len / n) * 100 - .3)}" height="1.6" fill="#1e1a16"/>`).join('')}</svg>`;
+}
+// Your own instruments: inside the plugin, the VST3 instruments installed on this computer (scanned by the C++ side).
+const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+let plugins = { scanning: false, now: '', scanned: false, list: [] }, ownError = '';
+const RESCAN_ICON = '<svg viewBox="0 0 16 16"><path d="M13.5 8A5.5 5.5 0 1 1 11.8 4M12.2 1.2v3.2H9"/></svg>';
+function renderOwnMenu() {
+  const nm = INST[S.inst].name.toLowerCase(), own = S.own[S.inst];
+  const head = `<div class="own-head"><span class="lbl">Play the ${nm} part with…</span>${IN_PLUGIN ? `<button class="rescan ${plugins.scanning ? 'spin' : ''}" data-rescan title="Look again for the instruments installed on this computer">${RESCAN_ICON}${plugins.scanning ? 'Scanning…' : 'Rescan'}</button>` : ''}</div>`;
+  if (!IN_PLUGIN) { $('#ownMenu').innerHTML = head + `<p>Open Moonlick in your DAW to pick one of the VST3 instruments installed on your computer. Moonlick keeps writing the ${nm} part and your instrument plays it. This browser preview can't load plugins.</p>`; return; }
+  const items = plugins.list.map((p) => `<button data-own="${esc(p.id)}" class="${own?.id === p.id ? 'sel' : ''}">${esc(p.name)}<small>${esc(p.vendor || p.format)}</small></button>`).join('');
+  const status = plugins.scanning ? `<span class="mock">looking for instruments${plugins.now ? ` · ${esc(plugins.now)}` : '…'}</span>`
+    : plugins.list.length ? `<span class="mock">${plugins.list.length} instrument${plugins.list.length > 1 ? 's' : ''} found · VST3</span>`
+    : `<span class="mock">${plugins.scanned ? 'no VST3 instruments found. Install one, then press Rescan' : 'looking for instruments…'}</span>`;
+  $('#ownMenu').innerHTML = head + `<p>Moonlick keeps writing the ${nm} part and the instrument you pick plays it, right here. Press ⧉ next to its name to open its window.</p>
+    <div class="plist"><button data-own="" class="${own ? '' : 'sel'}">Moonlick's own sound<small>built-in</small></button>${items}</div>${status}`;
 }
 let liveChord = '';
 function renderSrc() {
@@ -1467,6 +1489,25 @@ const scene = (() => {
         for (const r of s.arcs) { const u = r.age / 1.8, rr = 56 + u * 160; cx.strokeStyle = rgba(g.accent, .32 * (1 - u)); cx.beginPath(); cx.ellipse(ox, oy, rr * 1.25, rr * .82, 0, Math.PI * 1.06, Math.PI * 1.94); cx.stroke(); }
       },
     },
+    psychill: { // hypnotic rings that breathe and sway; each note sends a ripple out from the centre
+      init: () => ({ rings: [] }),
+      note: (s, e) => s.rings.push({ age: 0, v: e.v }),
+      draw: (s, g, dt) => {
+        const ox = 800, oy = 250; cx.lineWidth = 1.3;
+        for (let k = 0; k < 12; k++) {
+          const r = 16 + k * 15 + Math.sin(t * .6 - k * .5) * (3 + energy * 9) + kick * 3;
+          cx.strokeStyle = rgba(k % 3 === 0 ? g.accent : g.ink, k % 3 === 0 ? .24 : .1); cx.beginPath();
+          for (let a = 0; a <= 72; a++) {
+            const th = a / 72 * Math.PI * 2, wob = 1 + .07 * Math.sin(th * 3 + t * .45 + k * .35);
+            const x = ox + Math.cos(th) * r * 1.5 * wob, y = oy + Math.sin(th) * r * .62 * wob; a ? cx.lineTo(x, y) : cx.moveTo(x, y);
+          }
+          cx.stroke();
+        }
+        s.rings = s.rings.filter((r) => (r.age += dt) < 2);
+        for (const r of s.rings) { const u = r.age / 2, rr = 16 + u * 200; cx.lineWidth = 1 + r.v / 90; cx.strokeStyle = rgba(g.accent, .45 * (1 - u)); cx.beginPath(); cx.ellipse(ox, oy, rr * 1.5, rr * .62, 0, 0, 7); cx.stroke(); }
+        cx.fillStyle = rgba(g.accent, .3 + energy * .4); cx.beginPath(); cx.arc(ox, oy, 8 + kick * 3, 0, 7); cx.fill();
+      },
+    },
     organic: { // a sunflower spiral of seeds that breathes; each note sends a wave out from the centre
       init: () => ({ waves: [] }),
       note: (s, e) => s.waves.push({ age: 0, v: e.v }),
@@ -1485,19 +1526,20 @@ const scene = (() => {
   };
   function fire(e) {
     if (e.kick) { kick = Math.max(kick, e.soft ? .45 : 1); return; }
-    energy = Math.max(energy, e.v / 127); if (cur) SC[cur].note(state(cur), e);
+    energy = Math.max(energy, e.v / 127); if (SC[cur]) SC[cur].note(state(cur), e);
   }
   function draw(dt) {
     cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1; cx.clearRect(0, 0, W, H);
-    if (prev && fade < 1) { cx.globalAlpha = 1 - fade; SC[prev].draw(state(prev), GENRES[prev], dt); }
-    cx.globalAlpha = prev && fade < 1 ? fade : 1; SC[cur].draw(state(cur), GENRES[cur], dt);
+    if (prev && fade < 1 && SC[prev]) { cx.globalAlpha = 1 - fade; SC[prev].draw(state(prev), GENRES[prev], dt); }
+    cx.globalAlpha = prev && fade < 1 ? fade : 1; if (SC[cur]) SC[cur].draw(state(cur), GENRES[cur], dt);
     cx.globalAlpha = 1; cx.globalCompositeOperation = 'destination-in'; cx.fillStyle = mask; cx.fillRect(0, 0, W, H); cx.globalCompositeOperation = 'source-over';
   }
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; fade = Math.min(1, fade + dt / .9);
     if (ctx && playing) while (q.length && q[0].at <= ctx.currentTime) fire(q.shift());
     energy *= Math.exp(-dt * 2.6); kick *= Math.exp(-dt * 7);
-    draw(dt); requestAnimationFrame(frame);
+    try { draw(dt); } catch (err) { console.warn('scene', err); prev = null; fade = 1; cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; }
+    requestAnimationFrame(frame); // always ask for the next frame, so one bad frame can never freeze the picture
   }
   return {
     start() { running = true; if (reduce) draw(0); else requestAnimationFrame((n) => { last = n; frame(n); }); },
@@ -1691,13 +1733,18 @@ function wire() {
   toggleMenu('#instBtn', '#instMenu'); toggleMenu('#keyBtn', '#keyMenu'); toggleMenu('#styleBtn', '#styleMenu');
   $('#ownBtn').addEventListener('click', (e) => {
     e.stopPropagation();
-    if (e.target.closest('[data-x]')) { delete S.own[S.inst]; renderHeader(); return; }
+    if (e.target.closest('[data-x]')) { delete S.own[S.inst]; renderHeader(); pushRiff(true); return; }
+    if (e.target.closest('[data-w]')) { bridge.send('ownWindow', {}); return; }
     closeMenus('#ownMenu'); $('#ownMenu').classList.toggle('open');
+    if ($('#ownMenu').classList.contains('open')) bridge.send('plugins', {});
   });
   $('#ownMenu').addEventListener('click', (e) => {
-    e.stopPropagation(); const b = e.target.closest('[data-own]'); if (!b) return;
-    if (b.dataset.own) { S.own[S.inst] = b.dataset.own; toast(`${INST[S.inst].name.toLowerCase()} → ${b.dataset.own} (in the plugin)`); } else delete S.own[S.inst];
-    $('#ownMenu').classList.remove('open'); renderHeader();
+    e.stopPropagation();
+    if (e.target.closest('[data-rescan]')) { if (!plugins.scanning) { plugins.scanning = true; bridge.send('rescan', {}); renderOwnMenu(); } return; }
+    const b = e.target.closest('[data-own]'); if (!b) return;
+    const p = plugins.list.find((x) => x.id === b.dataset.own);
+    if (p) { S.own[S.inst] = { id: p.id, name: p.name }; ownError = ''; toast(`${p.name} plays the ${INST[S.inst].name.toLowerCase()} part · ⧉ opens its window`, 3500); } else delete S.own[S.inst];
+    $('#ownMenu').classList.remove('open'); renderHeader(); pushRiff(true);
   });
   $('#instMenu').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; $('#instMenu').classList.remove('open'); setInst(b.dataset.i); });
   $('#srcBtn').addEventListener('click', (e) => { e.stopPropagation(); openDrawer('chords'); });
@@ -1770,6 +1817,7 @@ if (IN_PLUGIN) {
   let lastStep = -1, lastSec = null;
   bridge.on('pos', (e) => {
     if ((e.live || '') !== liveChord) { liveChord = e.live || ''; renderSrc(); }
+    if ((e.ownError || '') !== ownError) { ownError = e.ownError || ''; if (ownError) toast(ownError, 4500); }
     const was = playing; playing = !!e.playing;
     if (playing) mode = e.mode || mode;
     if (was !== playing) { if (!playing) { const ph = $('#ph'); if (ph) ph.setAttribute('opacity', '0'); document.querySelectorAll('.sec').forEach((el) => el.classList.remove('playing')); lastSec = null; } renderPlay(); }
@@ -1785,10 +1833,12 @@ if (IN_PLUGIN) {
   bridge.on('restore', (str) => {
     try {
       const st = JSON.parse(str); Object.assign(S, st, { history: [], sel: null });
+      for (const k of Object.keys(S.own || {})) if (!S.own[k]?.id) delete S.own[k];   // older versions kept made-up names here
       if (S.clip) applyClip(S.clip); else { SECTIONS = [...BASE_SECTIONS]; SEC_NAME = { ...BASE_NAMES }; ARRANGEMENT = [...BASE_ARRANGEMENT]; if (!S.song[S.sec]) S.sec = 'main'; }
       renderAll(true);
     } catch (err) { console.warn('could not restore', err); }
   });
+  bridge.on('pluginList', (e) => { plugins = { scanning: !!e.scanning, now: e.now || '', scanned: !!e.scanned, list: e.list || [] }; renderOwnMenu(); });
   bridge.send('hello', {});
   pushRiff(true);
 }

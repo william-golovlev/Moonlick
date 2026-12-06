@@ -38,10 +38,40 @@ std::shared_ptr<Riff> riffFromVar (const juce::var& v)
     r->sec = v.getProperty ("sec", "main").toString();
     r->role = v.getProperty ("role", "lead").toString();
     r->mode = v.getProperty ("mode", "loop").toString();
+    r->inst = v.getProperty ("inst", "nylon").toString();
+    r->own = v.getProperty ("own", "").toString();
     r->key = ((int) v.getProperty ("key", 9) % 12 + 12) % 12;
     r->bpm = juce::jlimit (30.0, 300.0, (double) v.getProperty ("bpm", 100.0));
     r->swing = juce::jlimit (0.0, 1.0, (double) v.getProperty ("swing", 0.0));
     r->preview = (bool) v.getProperty ("preview", true);
+
+    r->bedInst = v.getProperty ("bedInst", "pad").toString();
+    if (auto* obj = v.getProperty ("bed", {}).getDynamicObject())
+    {
+        r->chordsOn = true;
+        for (auto& prop : obj->getProperties())
+        {
+            std::vector<std::vector<int>> bars;
+            if (auto* arr = prop.value.getArray())
+                for (auto& bar : *arr)
+                {
+                    std::vector<int> ps;
+                    if (auto* a = bar.getArray()) for (auto& p : *a) ps.push_back (juce::jlimit (0, 127, (int) p));
+                    bars.push_back (std::move (ps));
+                }
+            r->bed[prop.name.toString()] = std::move (bars);
+        }
+    }
+    if (auto* obj = v.getProperty ("beat", {}).getDynamicObject())
+    {
+        r->beatOn = true;
+        for (auto& prop : obj->getProperties())
+        {
+            std::vector<double> steps;
+            if (auto* arr = prop.value.getArray()) for (auto& st : *arr) steps.push_back ((double) st);
+            r->beat.emplace_back (prop.name.toString(), std::move (steps));
+        }
+    }
 
     if (auto* sc = v.getProperty ("scale", {}).getArray())
         for (auto& s : *sc) r->scale[(size_t) pc ((int) s)] = true;

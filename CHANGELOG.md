@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.0
+
+- Every instrument now has its own built-in sound in the plugin (before, they all played the same sine tone): plucked strings for nylon guitar, lap steel, sitar, harp and upright bass; struck bars for kalimba, marimba, vibraphone and handpan; piano, Rhodes and Wurlitzer keys; breathy sax, muted trumpet, flute and pan flute; and the synth pad, pluck, saw lead, acid line and chord stab. A soft echo and room sit behind them.
+- **＋ Load plugin** now lists the VST3 instruments installed on your computer and plays the part with the one you pick, inside Moonlick. The list is found automatically the first time and saved; press **Rescan** after installing something new. **⧉** opens the instrument's own window, and its settings are saved with your project.
+- **Beat** and **Chords** now play in the plugin too: a light groove for each genre (synthesised kick, snare, side stick, clap, hats, ride, shaker, tambourine and congas) and a soft pad on the chords. The pad follows the chord coming in from Scaler when there is one. Both are only heard in Moonlick and are never sent out as MIDI; switch them off under **Preview sound**.
+- The moving background now changes with the genre. Psychill had no picture, which stopped the animation for every genre after you picked it.
+
 ## v0.1.0 (first release)
 
 - VST3 instrument and standalone app for Windows (64-bit).

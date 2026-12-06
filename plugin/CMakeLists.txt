@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Moonlick VERSION 0.1.0 LANGUAGES C CXX)
+project(Moonlick VERSION 0.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -42,12 +42,15 @@ juce_add_binary_data(MoonlickUI SOURCES
 target_sources(Moonlick PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
-    Source/RiffEngine.cpp)
+    Source/RiffEngine.cpp
+    Source/Sounds.cpp
+    Source/PluginCatalog.cpp)
 
 target_compile_definitions(Moonlick PUBLIC
     JUCE_WEB_BROWSER=1
     JUCE_USE_CURL=0
-    JUCE_VST3_CAN_REPLACE_VST2=0)
+    JUCE_VST3_CAN_REPLACE_VST2=0
+    JUCE_PLUGINHOST_VST3=1)     # to play the riff with one of your own VST3 instruments
 if(WIN32)
     target_compile_definitions(Moonlick PUBLIC JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1)
 endif()
@@ -60,6 +63,30 @@ target_link_libraries(Moonlick
 juce_add_console_app(MoonlickHostTest PRODUCT_NAME "MoonlickHostTest")
 target_sources(MoonlickHostTest PRIVATE Tests/HostTest.cpp)
 target_compile_definitions(MoonlickHostTest PRIVATE
-    JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+    JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1)
+
+# A tiny stand-in for "one of your own instruments", so the host test can check loading your own plugin.
+juce_add_plugin(MoonlickTestSynth
+    COMPANY_NAME "MLTest"
+    PLUGIN_MANUFACTURER_CODE Mlts
+    PLUGIN_CODE Mts1
+    PRODUCT_NAME "ML Test Sine"
+    FORMATS VST3
+    IS_SYNTH TRUE
+    NEEDS_MIDI_INPUT TRUE
+    NEEDS_MIDI_OUTPUT FALSE
+    COPY_PLUGIN_AFTER_BUILD FALSE
+    VST3_CATEGORIES Instrument Synth)
+target_sources(MoonlickTestSynth PRIVATE Tests/TestSynth.cpp)
+target_compile_definitions(MoonlickTestSynth PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+target_link_libraries(MoonlickTestSynth PRIVATE juce::juce_audio_utils
+    PUBLIC juce::juce_recommended_config_flags)
 target_link_libraries(MoonlickHostTest PRIVATE juce::juce_audio_processors juce::juce_audio_utils
+    PUBLIC juce::juce_recommended_config_flags)
+
+# Renders a phrase with every built-in instrument sound to WAV files, to listen to and level-check them.
+juce_add_console_app(MoonlickSoundTest PRODUCT_NAME "MoonlickSoundTest")
+target_sources(MoonlickSoundTest PRIVATE Tests/SoundTest.cpp Source/Sounds.cpp)
+target_compile_definitions(MoonlickSoundTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+target_link_libraries(MoonlickSoundTest PRIVATE juce::juce_audio_formats
     PUBLIC juce::juce_recommended_config_flags)

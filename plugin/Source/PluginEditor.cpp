@@ -16,6 +16,9 @@ juce::WebBrowserComponent::Options MoonlickEditor::makeOptions()
         .withEventListener ("riff", [&p] (juce::var v) { p.setRiff (v); })
         .withEventListener ("state", [&p] (juce::var v) { p.setUiState (v.toString()); })
         .withEventListener ("transport", [&p] (juce::var v) { p.setTransport ((bool) v.getProperty ("play", false), v.getProperty ("mode", "loop").toString()); })
+        .withEventListener ("plugins", [this] (juce::var) { proc.getCatalog().scanIfNeverScanned(); sendPluginList(); })
+        .withEventListener ("rescan", [this] (juce::var) { proc.getCatalog().rescan(); sendPluginList(); })
+        .withEventListener ("ownWindow", [this] (juce::var) { proc.openOwnWindow(); })
         .withEventListener ("hello", [this] (juce::var)
         {
             if (proc.getUiState().isNotEmpty())
@@ -32,7 +35,28 @@ MoonlickEditor::MoonlickEditor (MoonlickProcessor& p)
     setResizeLimits (800, 502, 1770, 1110);
     setSize (1180, 740);
     web.goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
+    proc.getCatalog().addChangeListener (this);
     startTimerHz (30);
+}
+
+MoonlickEditor::~MoonlickEditor() { proc.getCatalog().removeChangeListener (this); }
+
+void MoonlickEditor::sendPluginList()
+{
+    auto& cat = proc.getCatalog();
+    juce::Array<juce::var> list;
+    for (auto& e : cat.instruments())
+    {
+        auto* o = new juce::DynamicObject();
+        o->setProperty ("id", e.id); o->setProperty ("name", e.name); o->setProperty ("vendor", e.vendor); o->setProperty ("format", e.format);
+        list.add (juce::var (o));
+    }
+    auto* o = new juce::DynamicObject();
+    o->setProperty ("scanning", cat.isScanning());
+    o->setProperty ("now", cat.nowScanning());
+    o->setProperty ("scanned", cat.hasScanned());
+    o->setProperty ("list", list);
+    web.emitEventIfBrowserIsVisible ("pluginList", juce::var (o));
 }
 
 void MoonlickEditor::timerCallback()
@@ -44,6 +68,9 @@ void MoonlickEditor::timerCallback()
     o->setProperty ("step", pos.step);
     o->setProperty ("mode", pos.mode);
     o->setProperty ("live", pos.live);
+    o->setProperty ("own", pos.own);
+    o->setProperty ("ownName", pos.ownName);
+    o->setProperty ("ownError", pos.ownError);
     const juce::var v (o);
     const auto json = juce::JSON::toString (v, true);
     if (json == lastSent && ! pos.playing) return;   // nothing new while stopped

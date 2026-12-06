@@ -37,8 +37,8 @@ jobs:
       - name: Build
         run: cmake --build build --config Release --parallel
 
-      - name: Host test (VST3)
-        run: build/MoonlickHostTest_artefacts/Release/MoonlickHostTest.exe build/Moonlick_artefacts/Release/VST3/Moonlick.vst3
+      - name: Host test (VST3), including loading your own instrument (a test VST3 stands in for it)
+        run: build/MoonlickHostTest_artefacts/Release/MoonlickHostTest.exe build/Moonlick_artefacts/Release/VST3/Moonlick.vst3 "build/MoonlickTestSynth_artefacts/Release/VST3/ML Test Sine.vst3"
 
       - name: pluginval (strictness 5)
         run: |

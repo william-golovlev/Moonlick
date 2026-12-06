@@ -8,7 +8,7 @@ Pick a genre and an instrument, press **Generate**, and Moonlick writes a melody
 
 ## Download
 
-**[Download Moonlick v0.1.0 for Windows or Mac](../../releases/latest)** (free)
+**[Download Moonlick v0.2.0 for Windows or Mac](../../releases/latest)** (free)
 
 ## What it does
 
@@ -22,13 +22,13 @@ Pick a genre and an instrument, press **Generate**, and Moonlick writes a melody
 - **Follows your chords.** Send chords into Moonlick's MIDI input (for example from Scaler) and the riff moves onto the chord that's playing.
 - **Plays in time** with your DAW's transport.
 
-The built-in sounds are quick sketches so you can hear the idea. For the real sound, drag the MIDI onto a track with your own instrument, or route Moonlick's MIDI output to one if your DAW allows it.
+The built-in sounds are quick sketches so you can hear the idea. For the real sound, press **＋ Load plugin** and pick one of the VST3 instruments installed on your computer: Moonlick plays the part through it. You can also drag the MIDI onto a track with your own instrument, or route Moonlick's MIDI output to one if your DAW allows it.
 
 ## Install
 
 ### Windows
 
-1. Download `Moonlick-v0.1.0-win64.zip` from [Releases](../../releases/latest) and unzip it.
+1. Download `Moonlick-v0.2.0-win64.zip` from [Releases](../../releases/latest) and unzip it.
 2. Copy the **`Moonlick.vst3`** folder to `C:\Program Files\Common Files\VST3\`.
 3. Open your DAW and rescan plugins. Moonlick is listed as an instrument (VST3 › Instrument › Generator).
 
@@ -38,7 +38,7 @@ No DAW? Run **`Moonlick.exe`** for the standalone app.
 
 ### macOS
 
-1. Download `Moonlick-v0.1.0-mac.zip` from [Releases](../../releases/latest) and unzip it. It runs on Apple Silicon and Intel Macs with macOS 11 or later.
+1. Download `Moonlick-v0.2.0-mac.zip` from [Releases](../../releases/latest) and unzip it. It runs on Apple Silicon and Intel Macs with macOS 11 or later.
 2. Copy **`Moonlick.vst3`** to `~/Library/Audio/Plug-Ins/VST3/` (Ableton Live and most DAWs) and **`Moonlick.component`** to `~/Library/Audio/Plug-Ins/Components/` (Logic Pro, GarageBand).
 3. Moonlick is free and not notarised by Apple, so macOS blocks it the first time. In Terminal, run:
    ```
@@ -61,7 +61,7 @@ You can also drop a Scaler chord export (`.mid`) onto Moonlick. Only the chord p
 
 ## Found a bug?
 
-**[Email a bug report](mailto:williamgolovlev@gmail.com?subject=Moonlick%20bug%3A%20&body=Moonlick%20version%3A%200.1.0%0APlugin%20%28VST3%29%20or%20standalone%20app%3A%0ADAW%20and%20version%3A%0AWindows%20version%3A%0A%0AWhat%20happened%3A%0A%0ASteps%20to%20reproduce%3A%0A1.%0A2.%0A%0AWhat%20you%20expected%3A%0A%0A%28Attach%20a%20screenshot%20or%20the%20.mid%20file%20if%20you%20can.%29)** (opens your email app with the details to fill in), or [open an issue](../../issues/new?template=bug_report.md).
+**[Email a bug report](mailto:williamgolovlev@gmail.com?subject=Moonlick%20bug%3A%20&body=Moonlick%20version%3A%200.2.0%0APlugin%20%28VST3%29%20or%20standalone%20app%3A%0ADAW%20and%20version%3A%0AWindows%20version%3A%0A%0AWhat%20happened%3A%0A%0ASteps%20to%20reproduce%3A%0A1.%0A2.%0A%0AWhat%20you%20expected%3A%0A%0A%28Attach%20a%20screenshot%20or%20the%20.mid%20file%20if%20you%20can.%29)** (opens your email app with the details to fill in), or [open an issue](../../issues/new?template=bug_report.md).
 
 Please include your DAW and version, your Windows version, and the steps that cause the problem.
 

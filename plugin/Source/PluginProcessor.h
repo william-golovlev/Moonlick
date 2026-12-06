@@ -3,51 +3,17 @@
 #include <atomic>
 #include <deque>
 #include "RiffEngine.h"
+#include "Sounds.h"
+#include "PluginCatalog.h"
 
-// A quiet sine-ish keys voice so you can hear the riff without routing anything. Off with "Preview sound".
-struct PreviewSound : juce::SynthesiserSound
-{
-    bool appliesToNote (int) override { return true; }
-    bool appliesToChannel (int) override { return true; }
-};
-
-struct PreviewVoice : juce::SynthesiserVoice
-{
-    bool canPlaySound (juce::SynthesiserSound* s) override { return dynamic_cast<PreviewSound*> (s) != nullptr; }
-    void startNote (int note, float vel, juce::SynthesiserSound*, int) override
-    {
-        phase = 0; inc = juce::MathConstants<double>::twoPi * juce::MidiMessage::getMidiNoteInHertz (note) / getSampleRate();
-        level = 0.16 * vel; env = 0; attack = true; releasing = false;
-        decay = std::pow (0.25, 1.0 / getSampleRate());          // about -12 dB per second while held
-        release = std::pow (0.001, 1.0 / (0.25 * getSampleRate()));
-    }
-    void stopNote (float, bool allowTail) override { if (allowTail) releasing = true; else clearCurrentNote(); }
-    void pitchWheelMoved (int) override {}
-    void controllerMoved (int, int) override {}
-    void renderNextBlock (juce::AudioBuffer<float>& out, int start, int num) override
-    {
-        if (! isVoiceActive()) return;
-        for (int i = start; i < start + num; ++i)
-        {
-            if (attack) { env += 0.004; if (env >= 1.0) { env = 1.0; attack = false; } }
-            else env *= releasing ? release : decay;
-            const double s = (std::sin (phase) + 0.3 * std::sin (2 * phase) + 0.08 * std::sin (3 * phase)) * level * env;
-            phase += inc;
-            for (int c = 0; c < out.getNumChannels(); ++c) out.addSample (c, i, (float) s);
-            if (! attack && env < 1.0e-4) { clearCurrentNote(); break; }
-        }
-    }
-    double phase = 0, inc = 0, level = 0, env = 0, decay = 1, release = 1;
-    bool attack = false, releasing = false;
-};
-
-class MoonlickProcessor : public juce::AudioProcessor
+class MoonlickProcessor : public juce::AudioProcessor, private juce::AsyncUpdater, private juce::Timer, private juce::ChangeListener
 {
 public:
     MoonlickProcessor();
+    ~MoonlickProcessor() override;
 
     void prepareToPlay (double sampleRate, int) override;
-    void releaseResources() override {}
+    void releaseResources() override;
     bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
 
@@ -75,10 +41,23 @@ public:
     void setUiState (const juce::String& s) { const juce::ScopedLock l (stateLock); uiState = s; }
     juce::String getUiState() const { const juce::ScopedLock l (stateLock); return uiState; }
 
-    struct Position { bool playing = false; juce::String sec; double step = 0; juce::String mode; juce::String live; };
+    struct Position { bool playing = false; juce::String sec; double step = 0; juce::String mode; juce::String live;
+                      juce::String own, ownName, ownError; bool ownWindow = false; };
     Position getPosition() const;
 
+    // your own instrument plugin (message thread)
+    PluginCatalog& getCatalog() { return *catalog; }
+    void openOwnWindow();
+
 private:
+    void handleAsyncUpdate() override;   // loads or switches the hosted instrument on the message thread
+    void timerCallback() override { cacheOwnState(); }
+    void changeListenerCallback (juce::ChangeBroadcaster*) override   // the plugin scan moved on
+    {
+        if (wantedOwn.isNotEmpty() && (wantedOwn != hostedId || ! hostedOn.load()) && catalog->hasScanned()) triggerAsyncUpdate();
+    }
+    void cacheOwnState();                // its settings, for hosts that save from another thread
+    void renderHosted (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& notes, int n);
     void allNotesOff (juce::MidiBuffer& out, int offset);
     void emitNotes (const ml::Riff& riff, double ppqStart, double ppqEnd, double ppqPerSample, int numSamples, juce::MidiBuffer& out);
 
@@ -103,8 +82,29 @@ private:
     struct Active { int pitch; double endPpq; };
     std::vector<Active> active;
 
-    juce::Synthesiser preview;
-    juce::MidiBuffer previewMidi;
+    ml::PreviewEngine preview;
+    // the backing you hear while previewing: a pad on the chords and the genre's groove
+    void emitBacking (const ml::Riff& riff, double ppqStart, double ppqEnd, double perSample, int n, juce::MidiBuffer& bedMidi);
+    void bedOff (juce::MidiBuffer& bedMidi, int offset);
+    ml::PreviewEngine bedSound;
+    ml::DrumEngine drums;
+    std::vector<int> bedHeld;
+    juce::String bedKey;
+    int blockSize = 512;
 
+    // the instrument plugin that plays the part instead of the preview sound
+    juce::SharedResourcePointer<PluginCatalog> catalog;
+    juce::CriticalSection hostLock;                        // held by the message thread only to swap the instance
+    std::unique_ptr<juce::AudioPluginInstance> hosted;
+    juce::AudioBuffer<float> hostBuf;
+    juce::String hostedId, wantedOwn, ownError, pendingStateId;
+    juce::MemoryBlock pendingState, ownStateCache;
+    juce::CriticalSection cacheLock;
+    juce::MidiBuffer hostMidi, hostPart;
+    std::atomic<bool> hostedOn { false };
+    bool hostWasOn = false;
+    std::unique_ptr<juce::DocumentWindow> ownWindow;
+
+    JUCE_DECLARE_WEAK_REFERENCEABLE (MoonlickProcessor)
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MoonlickProcessor)
 };

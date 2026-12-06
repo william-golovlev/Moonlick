@@ -41,7 +41,10 @@ jobs:
       - name: Host test (VST3)
         run: |
           T=$(find build -path '*Release*' -name MoonlickHostTest -type f -perm -u+x | head -1)
-          "$T" dist/Moonlick.vst3
+          # a test VST3 stands in for one of your own instruments
+          S=$(find build -path '*Release*' -name 'ML Test Sine.vst3' -type d | head -1)
+          codesign --force --deep --sign - "$S"
+          "$T" dist/Moonlick.vst3 "$S"
 
       - name: Apple auval (AU)
         run: |
